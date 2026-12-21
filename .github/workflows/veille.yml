@@ -41,13 +41,17 @@ jobs:
           restore-keys: etat-
       - run: uv sync --frozen
       - run: uv run pytest -q
+      - name: Diagnostic
+        if: contains(github.event.head_commit.message, '[diagnostic]')
+        run: uv run python diagnostic.py
       - name: Collecter
+        if: ${{ !contains(github.event.head_commit.message, '[diagnostic]') }}
         env:
           INGEST_URL: https://ta-prochaine-sortie.vercel.app/api/ingest
           OPENAGENDA_KEY: ${{ secrets.OPENAGENDA_KEY }}
         run: uv run python veille_sorties.py ${{ (inputs.essai || contains(github.event.head_commit.message, '[essai]')) && '--essai' || '' }}
       - name: Garder l'état
-        if: always()
+        if: ${{ always() && hashFiles('collecte/etat.json') != '' }}
         uses: actions/cache/save@v4
         with:
           path: collecte/etat.json
