@@ -4,7 +4,7 @@ from commun import HTMLParser, Site, cartes, textes
 from sources import festfr, tourisme_bretagne, tourisme_rennes
 
 PAGES = [
-    (tourisme_bretagne, "/preparer-mon-sejour/agenda/?listpage=2", None),
+    (tourisme_bretagne, "/preparer-mon-sejour/agenda/", None),
     (festfr, "/agenda/ille-et-vilaine/concerts-et-musique", None),
     (tourisme_rennes, "/sortir/?_paged=3", None),
     (tourisme_rennes, "/sortir/ben-plg/", "main"),

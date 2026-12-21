@@ -11,7 +11,7 @@ function Evenement({ e, favori, nouveau, onFavori, onLieu }) {
   const enCours = e.date_fin && !e.plusieurs;
   const genres = e.sous.filter((s) => s !== "actuelles");
   return (
-    <article className={`ev ${e.statut}`} style={{ "--c": COULEUR[p] }}>
+    <article className={`ev ${e.statut || ""}`} style={{ "--c": COULEUR[p] }}>
       <time dateTime={e.date_debut} className="date">
         <span>{jourSemaine(e.date_debut)}</span>
         <b>{+e.date_debut.slice(8)}</b>

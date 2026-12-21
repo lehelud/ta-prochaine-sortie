@@ -11,6 +11,7 @@ from commun import USER_AGENT, canon, log, propre, sans_accents
 
 API = "https://musicbrainz.org/ws/2/artist"
 MAX = 300
+BUDGET_S = 420  # le reste attendra le prochain passage
 PAS_UN_ARTISTE = re.compile(r"\b(concerts?|noel|festival|soiree|fetes?|musique|musiques|musical|chorale|choeur|orchestre|ensemble|bal|animations?|apero|session|scene ouverte|karaoke|ecole|conservatoire|spectacle|eglise|chapelle|gala|tremplin)\b")
 
 
@@ -39,19 +40,25 @@ def chercher(url_events: str, vus: dict[str, str]) -> dict[str, str]:
     r.raise_for_status()
     titres = {e["titre"]: n for e in r.json()["events"] if "musique" in e["rubriques"] and e["sous"] == ["actuelles"] and (n := nom_artiste(e["titre"]))}
     a_faire = [n for n in dict.fromkeys(titres.values()) if n not in vus]
-    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=20) as http:
+    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=8) as http:
+        debut, echecs, cherches = time.monotonic(), 0, 0
         for n in a_faire[:MAX]:
+            if time.monotonic() - debut > BUDGET_S or echecs >= 8:
+                break
             time.sleep(1.1)
             try:
                 q = n.replace('"', "")
                 rep = http.get(API, params={"query": f'artist:"{q}"', "fmt": "json", "limit": 10})
                 if rep.status_code == 503:  # trop de demandes : on lève le pied
+                    echecs += 1
                     time.sleep(5)
                     continue
                 rep.raise_for_status()
                 vus[n] = choisir(n, rep.json())
+                echecs, cherches = 0, cherches + 1
             except (httpx.HTTPError, ValueError) as exc:
-                log.debug("MusicBrainz %s : %s", n, exc)
+                echecs += 1
+                log.warning("MusicBrainz %s : %s", n, type(exc).__name__)
     trouves = {t: vus[n] for t, n in titres.items() if vus.get(n)}
-    log.info("Genres : %d concerts sans genre, %d artistes cherchés, %d genres trouvés", len(titres), min(len(a_faire), MAX), len(trouves))
+    log.info("Genres : %d concerts sans genre, %d artistes cherchés, %d genres trouvés", len(titres), cherches, len(trouves))
     return trouves

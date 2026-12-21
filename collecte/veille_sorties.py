@@ -97,6 +97,7 @@ def main() -> int:
         montrer(nom, evs)
     releves = [{"source": nom, "evenements": [asdict(e) for e in evs], "amorcage": bool(infos.get("amorcage"))} for nom, evs, infos, _ in resultats if evs]
     if not a.essai:
+        a.etat.write_text(json.dumps(etats, ensure_ascii=False), encoding="utf-8")  # gardé même si la suite échoue
         if releves and (url := os.getenv("INGEST_URL")):
             try:
                 envoyer(url, releves)

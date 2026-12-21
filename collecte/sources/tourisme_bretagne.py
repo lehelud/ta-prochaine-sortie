@@ -6,15 +6,15 @@ import re
 
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
-from commun import Event, Site, cartes, lire_dates, lire_heure, textes
+from commun import Event, Site, cartes, lire_dates, lire_heure, sans_accents, textes
 
 NOM = "Tourisme Bretagne"
 BASE = "https://www.tourismebretagne.com"
 CHEMIN = "/preparer-mon-sejour/agenda/"
 MOTIF = re.compile(r"/preparer-mon-sejour/agenda/[^/?]+-fr-\d+/?$")
 MORCEAU = re.compile(
-    r"(?:du|le|les|au|à|et|jusqu'au|dès le|à partir du|\d{1,2}(?:er)?|20\d\d|\d{1,2}[:h]\d{0,2}|(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?"
-    r"|janv[a-z]*\.?|f[ée]v[a-z]*\.?|mars|avr[a-z]*\.?|mai|juin|juil[a-z]*\.?|ao[uû]t|sept[a-z]*\.?|oct[a-z]*\.?|nov[a-z]*\.?|d[ée]c[a-z]*\.?|[\s-])+",
+    r"(?:du|le|les|au|a|et|jusqu'au|des le|a partir du|\d{1,2}(?:er)?|20\d\d|\d{1,2}[:h]\d{0,2}|(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?"
+    r"|janv[a-z]*\.?|fev[a-z]*\.?|mars|avr[a-z]*\.?|mai|juin|juil[a-z]*\.?|aout|sept[a-z]*\.?|oct[a-z]*\.?|nov[a-z]*\.?|dec[a-z]*\.?|[\s-])+",
     re.I,
 )
 MAX_PAGES = 60
@@ -24,7 +24,7 @@ def lire_liste(doc: HTMLParser) -> list[Event]:
     evs = []
     for url, bloc in cartes(doc, MOTIF, BASE):
         t = textes(bloc)  # ordre : morceaux de la date (« Du », « 12 », « Octobre »…), titre, catégorie, résumé, commune
-        i = next((k for k, x in enumerate(t) if not MORCEAU.fullmatch(x)), len(t))
+        i = next((k for k, x in enumerate(t) if not MORCEAU.fullmatch(sans_accents(x))), len(t))
         ligne = " ".join(t[:i])
         dates = lire_dates(ligne)
         if not dates or len(t) < i + 3:
@@ -51,6 +51,6 @@ def collecter(etat: dict) -> tuple[list[Event], dict]:
     for n in range(1, MAX_PAGES + 1):
         neufs = [e for e in lire_liste(site.page(CHEMIN if n == 1 else f"{CHEMIN}?listpage={n}")) if e.key not in evs]
         evs.update({e.key: e for e in neufs})
-        if not neufs:
+        if n > 1 and not neufs:
             break
     return list(evs.values()), {}
