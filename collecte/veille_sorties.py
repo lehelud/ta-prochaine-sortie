@@ -21,10 +21,13 @@ from pathlib import Path
 
 import httpx
 
+import genres
 from commun import USER_AGENT, Event, Interdit, aujourdhui, log
 from sources import festfr, infoconcert, openagenda, spectable, tourisme_bretagne, tourisme_rennes
 
 SOURCES = {m.NOM: m for m in (infoconcert, tourisme_rennes, tourisme_bretagne, spectable, festfr, openagenda)}
+# Ces deux sites répondent « 403 » au robot : on respecte ce refus. À réactiver si un accès est accordé.
+REFUSENT = {"Infoconcert", "Spectable"}
 AUDIENCE = "ta-prochaine-sortie"
 
 
@@ -56,8 +59,8 @@ def jeton() -> str:
     return r.json()["value"]
 
 
-def envoyer(url: str, releves: list[dict]) -> None:
-    corps = gzip.compress(json.dumps({"releves": releves}, ensure_ascii=False).encode())
+def envoyer(url: str, releves: list[dict], trouves: dict[str, str] | None = None) -> None:
+    corps = gzip.compress(json.dumps({"releves": releves, "genres": trouves or {}}, ensure_ascii=False).encode())
     r = httpx.post(url, content=corps, headers={"Authorization": f"Bearer {jeton()}", "Content-Type": "application/octet-stream", "User-Agent": USER_AGENT}, timeout=300)
     if r.status_code != 200:
         raise RuntimeError(f"HTTP {r.status_code} : {r.text[:300]}")
@@ -84,7 +87,7 @@ def main() -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
     etats = json.loads(a.etat.read_text(encoding="utf-8")) if a.etat.exists() else {}
-    noms = a.source or list(SOURCES)
+    noms = a.source or [n for n in SOURCES if n not in REFUSENT]
     # un fil par site : chacun garde son propre rythme, le total dure autant que le plus lent
     with ThreadPoolExecutor(len(noms)) as ex:
         resultats = list(ex.map(lambda n: relever(n, etats.setdefault(n, {})), noms))
@@ -97,6 +100,8 @@ def main() -> int:
         if releves and (url := os.getenv("INGEST_URL")):
             try:
                 envoyer(url, releves)
+                if trouves := genres.chercher(url.replace("/api/ingest", "/api/events"), etats.setdefault("genres", {})):
+                    envoyer(url, [], trouves)
             except Exception as exc:
                 erreurs.append(f"envoi : {exc}")
         a.etat.write_text(json.dumps(etats, ensure_ascii=False), encoding="utf-8")

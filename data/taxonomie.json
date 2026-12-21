@@ -226,10 +226,10 @@
     { "re": "\\brock\\b|\\bpop\\b|\\bpunk\\b|\\bindie?\\b|garage|grunge|tribute|pink floyd|\\bqueen\\b|coldplay|abba", "s": ["rock"] },
     { "re": "chanson|variete|\\bbrel\\b|brassens|goldman|\\bpiaf\\b|celine dion|karaoke", "s": ["chanson"] },
     { "re": "\\bjazz\\b|\\bblues\\b|swing|\\bsoul\\b|\\bfunk\\b|manouche|big band", "s": ["jazz"] },
-    { "re": "classique|symphoni|philharmoni|baroque|lyrique|\\bopera\\b|musique de chambre|quatuor|\\bsonates?\\b|\\bbach\\b|mozart|vivaldi|beethoven|chopin|\\brequiem\\b|recital|clavecin|\\bpiano\\b|violon|\\bharpe\\b|\\borgue\\b|orchestre", "s": ["classique"] },
+    { "re": "classique|classical|symphoni|philharmoni|baroque|lyrique|\\bopera\\b|musique de chambre|quatuor|\\bsonates?\\b|\\bbach\\b|mozart|vivaldi|beethoven|chopin|\\brequiem\\b|recital|clavecin|\\bpiano\\b|violon|\\bharpe\\b|\\borgue\\b|orchestre", "s": ["classique"] },
     { "re": "breton|celtique|celtic|\\bbagad|kan ha diskan|irlandais|\\birish\\b|ecossais|cornemuse|biniou|bombarde|chants? de marins?|\\bgwerz|\\btrad\\b|kan ar bobl|tri yann|dan ar braz", "s": ["trad"] },
-    { "re": "reggae|\\bdub\\b|\\bska\\b|salsa|latino|cubain|\\btango\\b|flamenco|africain|afrobeat|klezmer|tsigane|balkan|musiques? du monde|bresil|\\bsamba\\b|orientale", "s": ["monde"] },
-    { "re": "\\bfolk\\b|country|acoustique|bluegrass|americana", "s": ["folk"] },
+    { "re": "reggae|\\bworld\\b|\\blatin\\b|\\bdub\\b|\\bska\\b|salsa|latino|cubain|\\btango\\b|flamenco|africain|afrobeat|klezmer|tsigane|balkan|musiques? du monde|bresil|\\bsamba\\b|orientale", "s": ["monde"] },
+    { "re": "\\bfolk\\b|singer.songwriter|country|acoustique|bluegrass|americana", "s": ["folk"] },
     { "re": "chorale|\\bchoeurs?\\b|ensemble vocal|chants? de noel|chantons|gospel|musique sacree|polyphoni|chants? sacres?|a cappella", "s": ["gospel"] }
   ]
 }

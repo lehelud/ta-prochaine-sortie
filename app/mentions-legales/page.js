@@ -32,8 +32,11 @@ export default function MentionsLegales() {
           <Lien href="https://www.data.gouv.fr/datasets/5b598be088ee387c0c353714/">DATAtourisme</Lien> (ADN Tourisme et offices de tourisme), sous Licence Ouverte 2.0, export mis à jour chaque jour.
         </li>
         <li>
-          Pages publiques d&apos;<Lien href="https://www.infoconcert.com">Infoconcert</Lien>, <Lien href="https://www.tourisme-rennes.com/sortir/">Tourisme Rennes</Lien>,{" "}
-          <Lien href="https://www.tourismebretagne.com/preparer-mon-sejour/agenda/">Tourisme Bretagne</Lien>, <Lien href="https://www.spectable.com">Spectable</Lien> et <Lien href="https://www.fest.fr">Fest.fr</Lien>.
+          Pages publiques de <Lien href="https://www.tourisme-rennes.com/sortir/">Tourisme Rennes</Lien>,{" "}
+          <Lien href="https://www.tourismebretagne.com/preparer-mon-sejour/agenda/">Tourisme Bretagne</Lien> et <Lien href="https://www.fest.fr">Fest.fr</Lien>.
+        </li>
+        <li>
+          <Lien href="https://musicbrainz.org">MusicBrainz</Lien> pour le genre musical des artistes (données CC0 et CC BY-NC-SA).
         </li>
         <li>
           <Lien href="https://openagenda.com">OpenAgenda</Lien>, selon la licence de chaque agenda, lorsque cette source est active.

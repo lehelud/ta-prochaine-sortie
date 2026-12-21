@@ -126,6 +126,8 @@ class Site:
                 self.dernier = time.monotonic()
                 if r.status_code == 429 or r.status_code >= 500:
                     raise httpx.HTTPStatusError(f"HTTP {r.status_code}", request=r.request, response=r)
+                if r.status_code in (401, 403):
+                    raise Interdit(f"{url} : le site refuse le robot (HTTP {r.status_code})")
                 r.raise_for_status()
                 self.pages += 1
                 return HTMLParser(r.text)
@@ -221,6 +223,17 @@ def json_ld(doc: HTMLParser) -> Iterator[dict]:
             elif isinstance(x, dict):
                 yield x
                 pile += [v for k, v in x.items() if k in ("@graph", "itemListElement", "item")]
+
+
+def position(adresse: str) -> tuple[float, float] | None:
+    """Coordonnées d'une adresse postale (Base Adresse Nationale), None si elle n'est pas trouvée avec certitude."""
+    r = httpx.get("https://data.geopf.fr/geocodage/search", params={"q": adresse, "limit": 1}, headers={"User-Agent": USER_AGENT}, timeout=15)
+    r.raise_for_status()
+    f = r.json().get("features") or []
+    if not f or f[0]["properties"].get("score", 0) < 0.6 or f[0]["properties"].get("type") == "municipality":
+        return None
+    lon, lat = f[0]["geometry"]["coordinates"]
+    return lat, lon
 
 
 # ------------------------------------------------------------------------------- dates

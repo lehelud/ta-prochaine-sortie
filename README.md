@@ -4,8 +4,8 @@ Concerts, spectacles, expositions et fest-noz en Bretagne (22, 29, 35, 44, 56). 
 
 ```
 Vercel, 1 fois par jour                    GitHub Actions, toutes les 6 h
-/api/cron : export DATAtourisme     collecte/ : Infoconcert, Tourisme Rennes, Tourisme Bretagne,
-+ rappels de la veille                          Spectable, Fest.fr, OpenAgenda (si clé)
+/api/cron : export DATAtourisme     collecte/ : Tourisme Rennes, Tourisme Bretagne,
++ rappels de la veille                          Fest.fr, OpenAgenda (si clé), genres MusicBrainz
             └──────────────┬──────────────────────────┘ POST /api/ingest (jeton OIDC GitHub)
         classement → géocodage → dédoublonnage → alertes push → Blob privé → /api/events
 ```
@@ -32,3 +32,5 @@ Sans uv : `pip install httpx selectolax` (ou `uv export --no-dev > requirements.
 
 ## Règles de collecte
 robots.txt est lu à chaque passage (jokers et délais compris), une seule page à la fois par site, robot identifiable. L'appli n'enregistre que des faits (titre, date, lieu, prix, statut) et renvoie vers la page d'origine.
+
+Infoconcert et Spectable renvoient « 403 » au robot : leurs lecteurs existent (`REFUSENT` dans `veille_sorties.py`) mais restent désactivés sans leur accord.

@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
+import genres
 from commun import Robots, joli, lire_dates, lire_heure, lire_prix, lire_statut
 from sources import festfr, infoconcert, spectable, tourisme_bretagne, tourisme_rennes
 
@@ -56,25 +57,26 @@ def test_infoconcert():
 
 
 def test_tourisme_bretagne():
-    h = """<div>{}</div>""".format(
-        "".join(
-            f"""<article><a href="https://www.tourismebretagne.com/preparer-mon-sejour/agenda/x-carantec-fr-{i}/"><img alt="x"><div>Du 13 Décembre au 2 Janvier 2027</div>
-        <span>Salon d'hiver {i}</span><p>EXPOSITION</p><p>Le 3 mars, 40 peintres</p><p><i>\ue900</i> Carantec</p></a></article>"""
-            for i in (1, 2)
-        )
-    )
-    evs = tourisme_bretagne.lire_liste(HTMLParser(h))
-    assert len(evs) == 2 and evs[0].titre == "Salon d'hiver 1" and evs[0].ville == "Carantec" and evs[0].categorie_source == "EXPOSITION" and evs[0].date_fin == "2027-01-02"
+    carte = """<div><article><a href="https://www.tourismebretagne.com/preparer-mon-sejour/agenda/x-fr-{}/"><img><p><span>Du</span> <b>13</b> <i>Décembre</i> <span>au</span> <b>2</b> <i>Janvier</i> <i>2027</i></p>
+    <span>1 salon d'hiver</span><p>EXPOSITION</p><p>Le 3 mars, 40 peintres</p><p><i>\ue900</i> Carantec</p></a></article></div>"""
+    evs = tourisme_bretagne.lire_liste(HTMLParser("<div>" + carte.format(1) + carte.format(2) + "</div>"))
+    e = evs[0]
+    assert len(evs) == 2 and (e.titre, e.ville, e.categorie_source, e.date_debut, e.date_fin) == ("1 salon d'hiver", "Carantec", "EXPOSITION", "2026-12-13", "2027-01-02")
 
 
 def test_tourisme_rennes():
-    h = """<div><div class="c"><a href="/sortir/titan-17-janvier/"><img></a><span>Incontournables</span><h3><a href="/sortir/titan-17-janvier/">Titan – 17 janvier 17h</a></h3><span>17 janvier 2027</span><span>Entre 35€ et 45€</span></div>
-    <div class="c"><a href="/sortir/thabor/">Thabor</a><span>Spectacles</span><span>27 nov. 2026</span><span>03 janv. 2027</span></div></div>"""
-    a, b = tourisme_rennes.lire_liste(HTMLParser(h))
-    assert (a.date_debut, a.date_fin, a.categorie_source, a.prix["max"]) == ("2027-01-17", None, "Incontournables", 45)
+    h = """<div><div><a href="/sortir/ben-plg/"><img></a><a href="/sortir/ben-plg/"><p>04 février 2027</p><p>+3 autres dates</p><p>Concerts</p><h3>Ben plg</h3><p>Entre 35€ et 45€</p></a></div>
+    <div><a href="/sortir/thabor/"><p>27 nov. 2026 -> 03 janv. 2027</p><p>Spectacles</p><p>Thabor</p></a></div></div>"""
+    (a, sig), (b, _) = tourisme_rennes.lire_liste(HTMLParser(h))
+    assert (a.titre, a.date_debut, a.categorie_source, a.prix["max"], sig) == ("Ben plg", "2027-02-04", "Concerts", 45, "04 février 2027 +3 autres dates")
     assert (b.titre, b.date_debut, b.date_fin) == ("Thabor", "2026-11-27", "2027-01-03")
-    d = tourisme_rennes.lire_detail(HTMLParser("<main><p>Le 17 janvier 2027 de 17:00 à 18:20.</p><p>Art & Culture | Musique</p><p>20 place Ste-Anne</p><p>35000 Rennes</p></main>"))
-    assert d["ville"] == "Rennes" and d["heure"] == "17:00" and d["musique"]
+    d = tourisme_rennes.lire_detail(
+        HTMLParser(
+            "<main><p>Dates</p><p>Le 04 février 2027 à 20:30</p><p>Le 5 février 2027 de 17:00 à 18:20.</p><p>Adresse</p><p>Antipode</p><p>75 avenue Jules Maniez</p><p>35000 Rennes</p><p>Contacter</p><p>Thème</p><p>Musique</p><p>Public</p><p>D'autres idées de sorties</p><p>Thème</p></main>"
+        )
+    )
+    assert d["dates"] == [["2027-02-04", "20:30"], ["2027-02-05", "17:00"]]
+    assert (d["lieu"], d["ville"], d["departement"], d["adresse"], d["theme"]) == ("Antipode", "Rennes", "35", "75 avenue Jules Maniez 35000 Rennes", "Musique")
 
 
 def test_spectable():
@@ -87,8 +89,16 @@ def test_spectable():
 
 
 def test_festfr():
-    h = """<div><div><h3><a href="https://www.fest.fr/generation-celine-1874034.html">Génération Céline</a></h3><p>Mercredi 13 janvier 2027 à 20h00</p><a href="/agenda/ille-et-vilaine/rennes">Rennes</a></div>
-    <div><a href="/noel-2748279.html">Noël</a><p>Demain à 10h00</p><p>Pleurtuit (35)</p></div></div>"""
-    a, b = festfr.lire_liste(HTMLParser(h), "ille-et-vilaine", "Concerts et musique")
-    assert (a.ville, a.heure, a.date_debut) == ("Rennes", "20:00", "2027-01-13")
-    assert b.ville == "Pleurtuit" and b.heure == "10:00"
+    carte = """<section class="item"><a itemprop="url" href="https://www.fest.fr/douce-nuit-{0}.html"><h2 itemprop="name">Douce Nuit</h2><span itemprop="location"><span itemprop="addressLocality">Thorigné-Fouillard</span></span>
+    <span itemprop="category">Concerts et Musique</span><div itemprop="startDate" content="2026-12-23T15:30Z">Mercredi 23 décembre 2026 à 16h30</div><div class="ptDescription">Ensemble baroque</div></a><a href="https://www.fest.fr/douce-nuit-{0}.html">En savoir plus</a></section>"""
+    a, b = festfr.lire_liste(HTMLParser(f"<div>{carte.format(27002)}{carte.format(27003)}</div>"), "ille-et-vilaine", "Concerts et musique")
+    assert (a.titre, a.ville, a.heure, a.date_debut, a.description) == ("Douce Nuit", "Thorigné-Fouillard", "16:30", "2026-12-23", "Ensemble baroque")
+
+
+def test_genres():
+    assert genres.nom_artiste("Concert - Léon Phal") == "Léon Phal"
+    assert genres.nom_artiste("Ben L'Oncle Soul - Tournée") == "Ben L'Oncle Soul"
+    assert genres.nom_artiste("Concert de Noël") is None and genres.nom_artiste("Fête de la musique") is None
+    rep = {"artists": [{"name": "Archive", "tags": [{"name": "trip hop", "count": 9}, {"name": "rock", "count": 4}, {"name": "x", "count": 0}]}, {"name": "Archive X", "tags": [{"name": "metal", "count": 50}]}]}
+    assert genres.choisir("Archive", rep) == "trip hop, rock"
+    assert genres.choisir("Rose", {"artists": [{"name": "Rose"}]}) == ""

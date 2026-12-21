@@ -12,21 +12,36 @@ NOM = "Tourisme Bretagne"
 BASE = "https://www.tourismebretagne.com"
 CHEMIN = "/preparer-mon-sejour/agenda/"
 MOTIF = re.compile(r"/preparer-mon-sejour/agenda/[^/?]+-fr-\d+/?$")
+MORCEAU = re.compile(
+    r"(?:du|le|les|au|à|et|jusqu'au|dès le|à partir du|\d{1,2}(?:er)?|20\d\d|\d{1,2}[:h]\d{0,2}|(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?"
+    r"|janv[a-z]*\.?|f[ée]v[a-z]*\.?|mars|avr[a-z]*\.?|mai|juin|juil[a-z]*\.?|ao[uû]t|sept[a-z]*\.?|oct[a-z]*\.?|nov[a-z]*\.?|d[ée]c[a-z]*\.?|[\s-])+",
+    re.I,
+)
 MAX_PAGES = 60
 
 
 def lire_liste(doc: HTMLParser) -> list[Event]:
     evs = []
     for url, bloc in cartes(doc, MOTIF, BASE):
-        t = textes(bloc)  # ordre de la page : date, titre, catégorie, résumé, commune
-        i = next((k for k, x in enumerate(t) if re.match(r"(Du|Le|Les|Jusqu)\b", x) and lire_dates(x)), None)
-        if i is None or len(t) < i + 4:
+        t = textes(bloc)  # ordre : morceaux de la date (« Du », « 12 », « Octobre »…), titre, catégorie, résumé, commune
+        i = next((k for k, x in enumerate(t) if not MORCEAU.fullmatch(x)), len(t))
+        ligne = " ".join(t[:i])
+        dates = lire_dates(ligne)
+        if not dates or len(t) < i + 3:
             continue
-        dates = lire_dates(t[i])
-        assert dates
-        if dates[1] and t[i].startswith("Le "):
-            dates = (dates[0], None)
-        evs.append(Event(key=f"{NOM}|{url.rstrip('/').rsplit('-', 1)[-1]}|{dates[0]}", url=url, titre=t[i + 1], date_debut=dates[0], date_fin=dates[1], heure=lire_heure(t[i].split(" à ")[-1]) if " à " in t[i] else None, categorie_source=t[i + 2], ville=t[-1]))
+        evs.append(
+            Event(
+                key=f"{NOM}|{url.rstrip('/').rsplit('-', 1)[-1]}|{dates[0]}",
+                url=url,
+                titre=t[i],
+                date_debut=dates[0],
+                date_fin=dates[1],
+                heure=lire_heure(ligne.split(" à ")[-1]) if " à " in ligne else None,
+                categorie_source=t[i + 1],
+                description=t[i + 2] if len(t) > i + 3 else None,
+                ville=t[-1],
+            )
+        )
     return evs
 
 

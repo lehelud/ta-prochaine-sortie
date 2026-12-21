@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
+from selectolax.lexbor import LexborNode as Node
 
 from commun import (
     Event,
@@ -18,8 +19,6 @@ from commun import (
     lire_statut,
     log,
     propre,
-    textes,
-    titre_de,
 )
 
 NOM = "Fest.fr"
@@ -45,18 +44,33 @@ def lire_liste(doc: HTMLParser, dep: str, categorie: str) -> list[Event]:
     evs = []
     for url, bloc in cartes(doc, MOTIF, BASE):
         m = MOTIF.search(url)
-        titre = titre_de(bloc, MOTIF, BASE)
-        corps = [t for t in textes(bloc) if t != titre]
-        ligne = next((t for t in corps if len(t) < 90 and lire_dates(t)), "")
+
+        def champ(nom: str, bloc: Node = bloc) -> str:
+            n = bloc.css_first(f'[itemprop="{nom}"]')
+            return propre(n.text(separator=" ")) if n else ""
+
+        titre, ligne = champ("name"), champ("startDate")
         dates = lire_dates(ligne)
         if not m or not titre or not dates:
             continue
-        ville = next((propre(a.text()) for a in bloc.css("a[href*='/agenda/']") if re.search(r"/agenda/[a-z-]+/[^/]+/?$", a.attributes.get("href") or "") and not any(c in (a.attributes.get("href") or "") for c in CATEGORIES)), None)
-        if not ville:
-            v = re.search(rf"([A-ZÀ-Ý][\w'’ -]{{2,40}}?)\s*\((?:{DEPARTEMENTS[dep]}\d{{0,3}})\)", " \n".join(corps))
-            ville = propre(v[1]) if v else None
-        texte = " ".join(corps)
-        evs.append(Event(key=f"{NOM}|{m[1]}|{dates[0]}", url=url, titre=joli(titre), date_debut=dates[0], date_fin=dates[1], heure=lire_heure(ligne.split(" à ")[-1]) if " à " in ligne else None, ville=ville, departement=DEPARTEMENTS[dep], categorie_source=categorie, prix=lire_prix(texte), statut=lire_statut(texte)))
+        resume = bloc.css_first(".ptDescription")
+        texte = propre(resume.text()) if resume else ""
+        evs.append(
+            Event(
+                key=f"{NOM}|{m[1]}|{dates[0]}",
+                url=url,
+                titre=joli(titre),
+                date_debut=dates[0],
+                date_fin=dates[1],
+                heure=lire_heure(ligne.split(" à ")[-1]) if " à " in ligne else None,
+                ville=champ("addressLocality") or None,
+                departement=DEPARTEMENTS[dep],
+                categorie_source=champ("category") or categorie,
+                description=texte[:300],
+                prix=lire_prix(texte),
+                statut=lire_statut(titre),
+            )
+        )
     return evs
 
 
