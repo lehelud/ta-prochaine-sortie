@@ -11,7 +11,7 @@ from commun import USER_AGENT, canon, log, propre, sans_accents
 
 API = "https://musicbrainz.org/ws/2/artist"
 MAX = 300
-BUDGET_S = 420  # le reste attendra le prochain passage
+BUDGET_S = 600  # en parallèle de Fest.fr, qui dure autant ; le reste attendra le prochain passage
 PAS_UN_ARTISTE = re.compile(r"\b(concerts?|noel|festival|soiree|fetes?|musique|musiques|musical|chorale|choeur|orchestre|ensemble|bal|animations?|apero|session|scene ouverte|karaoke|ecole|conservatoire|spectacle|eglise|chapelle|gala|tremplin)\b")
 
 
@@ -40,7 +40,7 @@ def chercher(url_events: str, vus: dict[str, str]) -> dict[str, str]:
     r.raise_for_status()
     titres = {e["titre"]: n for e in r.json()["events"] if "musique" in e["rubriques"] and e["sous"] == ["actuelles"] and (n := nom_artiste(e["titre"]))}
     a_faire = [n for n in dict.fromkeys(titres.values()) if n not in vus]
-    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=8) as http:
+    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=20) as http:
         debut, echecs, cherches = time.monotonic(), 0, 0
         for n in a_faire[:MAX]:
             if time.monotonic() - debut > BUDGET_S or echecs >= 8:

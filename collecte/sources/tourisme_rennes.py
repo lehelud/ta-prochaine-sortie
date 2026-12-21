@@ -39,6 +39,8 @@ def lire_liste(doc: HTMLParser) -> list[tuple[Event, str]]:
             continue
         reste = [x for x in t[i + 1 :] if not x.startswith("+")]
         dates = lire_dates(t[i])
+        badge = next((st for x in reste if len(x) < 12 and (st := lire_statut(x)) != "inconnu"), "inconnu")
+        reste = [x for x in reste if len(x) >= 12 or lire_statut(x) == "inconnu"]
         if len(reste) < 2 or not dates:
             continue
         suite = " ".join(reste[2:])
@@ -52,7 +54,7 @@ def lire_liste(doc: HTMLParser) -> list[tuple[Event, str]]:
             departement="35",
             categorie_source=reste[0],
             prix=lire_prix(suite),
-            statut=lire_statut(suite),
+            statut=badge,
         )
         evs.append((ev, " ".join(x for x in t[i:] if x == t[i] or x.startswith("+"))))
     return evs

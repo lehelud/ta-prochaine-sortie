@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+import httpx
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 from commun import Event, Site, cartes, lire_dates, lire_heure, sans_accents, textes
@@ -49,8 +50,11 @@ def collecter(etat: dict) -> tuple[list[Event], dict]:
     site = Site(BASE)
     evs: dict[str, Event] = {}
     for n in range(1, MAX_PAGES + 1):
-        neufs = [e for e in lire_liste(site.page(CHEMIN if n == 1 else f"{CHEMIN}?listpage={n}")) if e.key not in evs]
-        evs.update({e.key: e for e in neufs})
-        if n > 1 and not neufs:
-            break
+        try:
+            lus = lire_liste(site.page(CHEMIN if n == 1 else f"{CHEMIN}?listpage={n}"))
+        except httpx.HTTPStatusError as exc:
+            if n > 1 and exc.response.status_code == 404:  # après la dernière page
+                break
+            raise
+        evs.update({e.key: e for e in lus if e.key not in evs})
     return list(evs.values()), {}

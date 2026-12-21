@@ -89,7 +89,10 @@ def main() -> int:
     etats = json.loads(a.etat.read_text(encoding="utf-8")) if a.etat.exists() else {}
     noms = a.source or [n for n in SOURCES if n not in REFUSENT]
     # un fil par site : chacun garde son propre rythme, le total dure autant que le plus lent
-    with ThreadPoolExecutor(len(noms)) as ex:
+    # les genres se cherchent en même temps, sur les concerts déjà dans l'appli
+    url = None if a.essai else os.getenv("INGEST_URL")
+    with ThreadPoolExecutor(len(noms) + 1) as ex:
+        futur = ex.submit(genres.chercher, url.replace("/api/ingest", "/api/events"), etats.setdefault("genres", {})) if url else None
         resultats = list(ex.map(lambda n: relever(n, etats.setdefault(n, {})), noms))
 
     erreurs = [f"{nom} : {err}" for nom, _, _, err in resultats if err]
@@ -98,14 +101,16 @@ def main() -> int:
     releves = [{"source": nom, "evenements": [asdict(e) for e in evs], "amorcage": bool(infos.get("amorcage"))} for nom, evs, infos, _ in resultats if evs]
     if not a.essai:
         a.etat.write_text(json.dumps(etats, ensure_ascii=False), encoding="utf-8")  # gardé même si la suite échoue
-        if releves and (url := os.getenv("INGEST_URL")):
+        trouves: dict[str, str] = {}
+        try:
+            trouves = futur.result() if futur else {}
+        except Exception as exc:  # facultatif : n'empêche pas l'envoi
+            log.warning("Genres : %s", exc)
+        if releves and url:
             try:
-                envoyer(url, releves)
-                if trouves := genres.chercher(url.replace("/api/ingest", "/api/events"), etats.setdefault("genres", {})):
-                    envoyer(url, [], trouves)
+                envoyer(url, releves, trouves)
             except Exception as exc:
                 erreurs.append(f"envoi : {exc}")
-        a.etat.write_text(json.dumps(etats, ensure_ascii=False), encoding="utf-8")
     for e in erreurs:
         log.error(e)
     # code non nul : GitHub envoie un mail, signe qu'un site a changé

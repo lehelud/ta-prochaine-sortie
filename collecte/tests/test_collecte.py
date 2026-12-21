@@ -66,10 +66,10 @@ def test_tourisme_bretagne():
 
 def test_tourisme_rennes():
     h = """<div><div><a href="/sortir/ben-plg/"><img></a><a href="/sortir/ben-plg/"><p>04 février 2027</p><p>+3 autres dates</p><p>Concerts</p><h3>Ben plg</h3><p>Entre 35€ et 45€</p></a></div>
-    <div><a href="/sortir/thabor/"><p>27 nov. 2026 -> 03 janv. 2027</p><p>Spectacles</p><p>Thabor</p></a></div></div>"""
+    <div><a href="/sortir/thabor/"><p>27 nov. 2026 -> 03 janv. 2027</p><p>Complet</p><p>Spectacles</p><p>Thabor</p></a></div></div>"""
     (a, sig), (b, _) = tourisme_rennes.lire_liste(HTMLParser(h))
     assert (a.titre, a.date_debut, a.categorie_source, a.prix["max"], sig) == ("Ben plg", "2027-02-04", "Concerts", 45, "04 février 2027 +3 autres dates")
-    assert (b.titre, b.date_debut, b.date_fin) == ("Thabor", "2026-11-27", "2027-01-03")
+    assert b.statut == "complet" and b.categorie_source == "Spectacles" and (b.titre, b.date_debut, b.date_fin) == ("Thabor", "2026-11-27", "2027-01-03")
     d = tourisme_rennes.lire_detail(
         HTMLParser(
             "<main><p>Dates</p><p>Le 04 février 2027 à 20:30</p><p>Le 5 février 2027 de 17:00 à 18:20.</p><p>Adresse</p><p>Antipode</p><p>75 avenue Jules Maniez</p><p>35000 Rennes</p><p>Contacter</p><p>Thème</p><p>Musique</p><p>Public</p><p>D'autres idées de sorties</p><p>Thème</p></main>"
