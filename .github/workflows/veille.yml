@@ -1,0 +1,54 @@
+name: Veille des sorties
+on:
+  schedule:
+    - cron: "37 4,10,16,22 * * *" # toutes les 6 h
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: "Essai : affiche des exemples sans rien envoyer"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["collecte/**", ".github/workflows/veille.yml"]
+
+permissions:
+  contents: read
+  id-token: write # jeton signé, vérifié par l'appli : aucun secret à copier
+
+concurrency:
+  group: veille
+  cancel-in-progress: false
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: collecte
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: collecte/uv.lock
+      - name: Reprendre l'état du passage précédent
+        uses: actions/cache/restore@v4
+        with:
+          path: collecte/etat.json
+          key: etat-${{ github.run_id }}
+          restore-keys: etat-
+      - run: uv sync --frozen
+      - run: uv run pytest -q
+      - name: Collecter
+        env:
+          INGEST_URL: https://ta-prochaine-sortie.vercel.app/api/ingest
+          OPENAGENDA_KEY: ${{ secrets.OPENAGENDA_KEY }}
+        run: uv run python veille_sorties.py ${{ inputs.essai && '--essai' || '' }}
+      - name: Garder l'état
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: collecte/etat.json
+          key: etat-${{ github.run_id }}

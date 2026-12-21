@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { messageNouveaux, messagesStatut, messagesVeille } from "../lib/alertes.js";
+import { convertir } from "../lib/datatourisme.js";
+import { correspond } from "../lib/filtre.js";
+import { regrouper } from "../lib/fusion.js";
+import { integrer } from "../lib/releve.js";
+import { classer } from "../lib/taxonomie.js";
+
+const cl = (titre, categorie_source, x = {}) => classer({ titre, categorie_source, ...x });
+const T1 = "2026-12-22T06:00:00.000Z";
+const ev = (source, titre, x = {}) => ({ key: `${source}|${titre}|${x.heure || ""}${x.n || ""}`, source, url: "https://ex.fr/a", titre, ville: "Rennes", date_debut: "2027-02-20", heure: "20:30", firstSeen: T1, statut: "inconnu", ...x });
+
+test("classement par libellé puis mots-clés", () => {
+  assert.deepEqual(cl("Gauvain Sers", "Scène Française"), { rubriques: ["musique"], sous_rubriques: ["chanson"] });
+  assert.deepEqual(cl("Novö Data", "Musique - Pop/Rock/Electro").sous_rubriques, ["rock"]);
+  assert.deepEqual(cl("Concert à la bougie", "Musique - Traditionnelle, du monde").sous_rubriques, ["monde"]);
+  assert.deepEqual(cl("Bagad de Lann-Bihoué", "Musique - Traditionnelle, du monde").sous_rubriques, ["trad"]);
+  assert.deepEqual(cl("Grand fest-noz de Noël", "CulturalEvent|Concert").rubriques, ["fest-noz"]);
+  assert.deepEqual(cl("Spectacle Humour \"Craquage\"", "TheaterEvent|CulturalEvent").rubriques, ["humour"]);
+  assert.deepEqual(cl("Salon d'hiver - Peinture et sculpture", "EXPOSITION").rubriques, ["expo"]);
+  assert.deepEqual(cl("Soirée électro-trad breton", "Concert").sous_rubriques.sort(), ["electro", "trad"]);
+  assert.deepEqual(cl("Slift", "Concert").sous_rubriques, ["actuelles"]);
+});
+test("non culturel, cinéma ordinaire, jeune public", () => {
+  for (const [t, c] of [["Marché hebdomadaire à Crac'h", "Market|SaleEvent"], ["Vide-greniers", "CulturalEvent"], ["Trail des Ebihens", "SportsEvent"], ["Gymnastique 3-5 ans", "Stages, Ateliers et Initiations"], ["Aquagym en mer", "SPORTS ET LOISIRS"]])
+    assert.deepEqual(cl(t, c).rubriques, ["autre"], t);
+  assert.equal(cl("Cinéma : Avatar 4", "ScreeningEvent"), null);
+  assert.deepEqual(cl("Ciné plein air", "ScreeningEvent").rubriques, ["cinema"]);
+  assert.deepEqual(cl("Théâtre \"Pinocchio\" pour enfants", "TheaterEvent").rubriques, ["spectacle", "jeune-public"]);
+});
+test("dédoublonnage multi-sources", () => {
+  const g = regrouper([
+    ev("Infoconcert", "SLIFT", { categorie_source: "Rock", prix: { min: 25, max: 25 }, statut: "complet" }),
+    ev("Spectable", "Slift + première partie", { heure: null, categorie_source: "Musique - Pop/Rock/Electro" }),
+    ev("DATAtourisme", "Concert - Slift", { heure: "21:00", categorie_source: "Concert", lat: 48.1, lon: -1.7, precis: true }),
+    ev("Fest.fr", "Loto du club", {}),
+    ev("Spectable", "Gauvain Sers", { ville: "Vannes" }),
+  ]);
+  assert.equal(g.length, 3);
+  const s = g.find((x) => /slift/i.test(x.titre));
+  assert.deepEqual(s.liens.map((l) => l[0]), ["Infoconcert", "Spectable", "DATAtourisme"]);
+  assert.equal(s.statut, "complet");
+  assert.equal(s.precis, true);
+  assert.deepEqual(s.sous, ["rock"]);
+});
+test("ne fusionne pas des événements différents", () => {
+  assert.equal(regrouper([ev("Fest.fr", "Noël"), ev("Spectable", "Noël au château de Fougères")]).length, 2);
+  assert.equal(regrouper([ev("Fest.fr", "Slift", { heure: "14:00" }), ev("Spectable", "Slift")]).length, 2);
+  assert.equal(regrouper([ev("Spectable", "Casse-Noisette", { heure: "15:00" }), ev("Spectable", "Casse-Noisette", { heure: "20:00" })]).length, 2);
+  assert.equal(regrouper([ev("Spectable", "Luc Arbogast", { n: 1 }), ev("Spectable", "Concert de Luc Arbogast", { n: 2 })]).length, 1);
+});
+test("filtre : genre décoché, attributs", () => {
+  const e = { rubriques: ["musique", "festival"], sous: ["metal"] };
+  assert.equal(correspond(e, { r: ["musique", "festival"], s: ["rock"] }), false);
+  assert.equal(correspond(e, { r: ["festival"], s: [] }), true);
+  assert.equal(correspond(e, null), true);
+  assert.equal(correspond({ rubriques: ["autre"], sous: [] }, null), false);
+});
+test("arrivée silencieuse, badge ensuite, purge", () => {
+  const etat = { sources: {} };
+  const a = { ...ev("Spectable", "A"), key: "a" };
+  integrer(etat, { source: "Spectable", evenements: [a] }, T1);
+  assert.equal(etat.sources.Spectable.evenements.a.initial, true);
+  integrer(etat, { source: "Spectable", evenements: [{ ...a, key: "b" }] }, "2026-12-23T06:00:00.000Z");
+  assert.equal(etat.sources.Spectable.evenements.b.initial, false);
+  assert.ok(etat.sources.Spectable.evenements.a);
+  integrer(etat, { source: "Spectable", evenements: [{ ...a, key: "b" }] }, "2026-12-28T06:00:00.000Z");
+  assert.ok(!etat.sources.Spectable.evenements.a);
+});
+test("messages push", () => {
+  const e = (t, x = {}) => ({ ids: [t], titre: t, ville: "Rennes", lieu: "Antipode", date_debut: "2027-02-20", heure: "20:30", rubriques: ["musique"], sous: ["rock"], statut: "inconnu", lat: 48.1, lon: -1.7, ...x });
+  const zone = { lat: 48.11, lon: -1.68, rayon: 20 };
+  assert.match(messageNouveaux([e("A"), e("B")], { zone })[0].message.title, /^2 nouveaux concerts rock près/);
+  assert.equal(messageNouveaux([e("A", { lat: 47.2, lon: -1.5 })], { zone }).length, 0);
+  assert.equal(messageNouveaux([e("A")], { filtre: { r: ["expo"], s: [] } }).length, 0);
+  assert.equal(messagesStatut([e("A", { statut: "complet" })], [e("A")], { favs: ["A"] }).length, 1);
+  assert.equal(messagesStatut([e("A", { statut: "complet" })], [e("A", { statut: "complet" })], { favs: ["A"] }).length, 0);
+  assert.equal(messagesVeille([e("Slift")], { favs: ["Slift"] }, "2027-02-20")[0].message.body, "Antipode, Rennes, 20h30");
+});
+test("export DATAtourisme", () => {
+  const o = "https://www.datatourisme.fr/ontology/core#";
+  const csv = `Nom_du_POI,Categories_de_POI,Latitude,Longitude,Adresse_postale,Code_postal_et_commune,Periodes_regroupees,Contacts_du_POI,Description,URI_ID_du_POI
+"Les ""Luminéales"", Noël",${o}EntertainmentAndEvent|${o}CulturalEvent,48.11,-1.66,Rue,35000#Rennes,2026-11-27<->2027-01-03,#http://l.fr/,,https://d/1
+Expo permanente,${o}EntertainmentAndEvent|${o}Exhibition,48.11,-1.66,Rue,35000#Rennes,2026-01-01<->2027-12-31,#,,https://d/2
+Concert,${o}EntertainmentAndEvent|${o}Concert,,,Rue,29200#Brest,2026-01-01<->2026-01-01|2027-01-05<->2027-01-05|2027-01-06<->2027-01-06,#,"a
+b",https://d/3
+Hôtel,${o}PlaceOfInterest,48,-2,Rue,22000#Saint-Brieuc,,#,,https://d/4
+Paris,${o}EntertainmentAndEvent,48,2,Rue,75001#Paris,2027-01-05<->2027-01-05,#,,https://d/5`;
+  const l = convertir(csv, "2026-12-21");
+  assert.equal(l.length, 4);
+  assert.equal(l[0].titre, 'Les "Luminéales", Noël');
+  assert.equal(l[0].url, "http://l.fr/");
+  assert.equal(l[1].permanent, true);
+  assert.deepEqual(l.slice(2).map((x) => x.date_debut), ["2027-01-05", "2027-01-06"]);
+});

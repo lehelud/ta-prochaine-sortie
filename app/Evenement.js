@@ -1,0 +1,78 @@
+import { memo } from "react";
+import { COULEUR, cap, court, heureFr, jourSemaine, LABEL, MOIS, principale, prixFr, STATUTS } from "./format";
+import { Ico } from "./Icones";
+
+const km = (d) => (d < 1 ? "< 1 km" : `${Math.round(d)} km`);
+
+function Evenement({ e, favori, nouveau, onFavori, onLieu }) {
+  const p = principale(e);
+  const prix = prixFr(e);
+  const st = STATUTS[e.statut];
+  const enCours = e.date_fin && !e.plusieurs;
+  const genres = e.sous.filter((s) => s !== "actuelles");
+  return (
+    <article className={`ev ${e.statut}`} style={{ "--c": COULEUR[p] }}>
+      <time dateTime={e.date_debut} className="date">
+        <span>{jourSemaine(e.date_debut)}</span>
+        <b>{+e.date_debut.slice(8)}</b>
+        <span>{MOIS[+e.date_debut.slice(5, 7) - 1]}</span>
+      </time>
+      <div className="corps">
+        <h3>
+          <a href={e.liens[0][1]} target="_blank" rel="noreferrer">
+            {e.titre}
+          </a>
+        </h3>
+        <p className="ou">
+          {e.lieu ? (
+            <button className="lien" onClick={() => onLieu(e)} title="Toutes les dates de ce lieu">
+              {e.lieu}
+            </button>
+          ) : null}
+          {e.lieu && e.ville ? " · " : ""}
+          {e.ville}
+          {e.dep ? ` (${e.dep})` : ""}
+          {e.dist != null ? <span className="dist"> · {km(e.dist)}</span> : null}
+        </p>
+        <p className="infos">
+          {st ? <b className={`st-${e.statut}`}>{st}</b> : null}
+          {e.date_fin ? (
+            <span>
+              {enCours ? "jusqu'au" : "certaines dates jusqu'au"} {court(e.date_fin, true)}
+            </span>
+          ) : e.heure ? (
+            <span>{heureFr(e.heure)}</span>
+          ) : null}
+          {prix ? <span className={prix === "Gratuit" ? "gratuit" : ""}>{prix}</span> : null}
+          {nouveau ? <span className="nouveau">Nouveau</span> : null}
+        </p>
+        <p className="tags">
+          {e.rubriques
+            .filter((r) => !(r === "festival" && e.festival))
+            .map((r) => (
+              <span key={r} style={{ "--c": COULEUR[r] }}>
+                {LABEL[r]}
+              </span>
+            ))}
+          {genres.map((s) => (
+            <span key={s} className="genre">
+              {LABEL[s]}
+            </span>
+          ))}
+          {e.festival ? <span style={{ "--c": COULEUR.festival }}>{cap(e.festival.toLowerCase())}</span> : null}
+        </p>
+        <p className="liens">
+          {e.liens.map(([s, u]) => (
+            <a key={s} href={u} target="_blank" rel="noreferrer">
+              {s} ↗
+            </a>
+          ))}
+        </p>
+      </div>
+      <button className={`fav ${favori ? "on" : ""}`} aria-pressed={favori} aria-label={favori ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => onFavori(e)}>
+        {favori ? Ico.etoilePleine : Ico.etoile}
+      </button>
+    </article>
+  );
+}
+export default memo(Evenement);

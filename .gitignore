@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.data/
+.env*
+.vercel
+__pycache__/
+.venv/
+*.log
+collecte/diagnostic/
