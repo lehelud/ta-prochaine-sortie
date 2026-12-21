@@ -1,6 +1,6 @@
 :root {
   --bg: #0f1b2d; --bg2: #16263d; --card: #1b2e49; --line: #2a4163;
-  --text: #eef3fa; --muted: #9db0c9; --accent: #c6f432; --accent-ink: #0f1b2d; --star: #ffcf3f;
+  --text: #eef3fa; --muted: #9db0c9; --accent: #ff8a2b; --accent-ink: #0f1b2d; --star: #ffcf3f;
   --rouge: #ff6b6b;
   color-scheme: dark;
 }

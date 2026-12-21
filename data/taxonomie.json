@@ -1,15 +1,15 @@
 {
   "_aide": "Table de correspondance editable. Les cles de 'libelles' sont en minuscules sans accents. r = rubriques, s = sous-rubriques musique. 'hors': true = sortie non culturelle (visible seulement avec « autres sorties »). 'neutre': true = libelle trop vague, on classe par mots-cles.",
   "rubriques": [
-    { "code": "musique", "label": "Concerts & musique", "couleur": "#3ecf6e" },
-    { "code": "fest-noz", "label": "Fest-noz & fest-deiz", "couleur": "#ff8a3d" },
+    { "code": "musique", "label": "Concerts & musique", "couleur": "#ff8a2b" },
+    { "code": "fest-noz", "label": "Fest-noz & fest-deiz", "couleur": "#f7f3ea" },
     { "code": "spectacle", "label": "Théâtre & spectacles", "couleur": "#ff5a5f" },
     { "code": "humour", "label": "Humour & stand-up", "couleur": "#ffd84d" },
-    { "code": "danse", "label": "Danse", "couleur": "#ff8fc7" },
+    { "code": "danse", "label": "Danse", "couleur": "#ffb0d6" },
     { "code": "cirque", "label": "Cirque & arts de la rue", "couleur": "#a98bff" },
     { "code": "expo", "label": "Expositions", "couleur": "#4d8dff" },
-    { "code": "festival", "label": "Festivals", "couleur": "#c6f432" },
-    { "code": "cinema", "label": "Cinéma & projections", "couleur": "#c3ccd9" },
+    { "code": "festival", "label": "Festivals", "couleur": "#ff5fa2" },
+    { "code": "cinema", "label": "Cinéma & projections", "couleur": "#9fb3d1" },
     { "code": "conference", "label": "Conférences & rencontres", "couleur": "#8fd0ff" },
     { "code": "patrimoine", "label": "Patrimoine & visites", "couleur": "#d9bf94" },
     { "code": "jeune-public", "label": "Jeune public", "couleur": "#2fd9d0" },
@@ -205,7 +205,7 @@
     { "re": "stand ?-?up|one ?-?(wo)?man|humoriste|\\bhumour\\b|cafe-theatre|cabaret d'humour|fous rires", "r": ["humour"], "force": true },
     { "re": "\\bconcerts?\\b|\\bdj sets?\\b|recital|\\borchestre\\b|philharmoni|symphoni|\\bchorale\\b|\\bbagad\\b|apero ?-?concert|musique (live|de chambre|classique|bretonne|irlandaise|celtique)|\\bjam session\\b|\\bopera\\b", "r": ["musique"] },
     { "re": "\\bexpo\\b|exposition|vernissage|galerie d'art|salon d'hiver", "r": ["expo"] },
-    { "re": "\\btheatre\\b|spectacle|\\bcontes?\\b|marionnette|comedie|\\bmagie\\b|magicien|cabaret|hypnose|mentaliste", "r": ["spectacle"] },
+    { "re": "\\btheatre\\b|spectacle|\\bcont(e|es|ee|ees)\\b|marionnette|comedie|\\bmagie\\b|magicien|cabaret|hypnose|mentaliste", "r": ["spectacle"] },
     { "re": "\\bcirque\\b|arts? de la rue|deambulation|fanfare de rue", "r": ["cirque"] },
     { "re": "\\bballet\\b|\\bdanse\\b|\\bbal\\b|the dansant|flamenco|casse-noisette", "r": ["danse"] },
     { "re": "\\bfestival\\b", "r": ["festival"] },
@@ -215,7 +215,8 @@
     { "re": "\\batelier\\b|\\bstages?\\b|initiation|masterclass", "r": ["atelier"] },
     { "re": "\\bnoel\\b|carnaval|feu d'artifice|son et lumiere|illuminations?|\\bpardon\\b|fete (de|du|des|a)|saint-sylvestre|reveillon|mapping|kermesse", "r": ["fete"] }
   ],
-  "mots_hors": "vide-?greniers?|brocante|marche (hebdomadaire|aux puces|de|du|des|bio|nocturne|artisanal|aux)|\\bpetit marche\\b|\\btrail\\b|randonnee|\\brando\\b|\\bloto\\b|degustation|aquagym|gymnastique|\\byoga\\b|pilates|\\btournoi\\b|\\bfootball\\b|\\bsurf\\b|\\bkayak\\b|\\bgolf\\b|observation (de|des|d')|sortie nature|balade nature|\\bbelote\\b|\\bpermanence\\b|don du sang|\\bescape game\\b|repas|soiree crepes|tombola|parcours gonflable|troc et puces|bourse aux|forum des associations|vente de|croisiere|sophrologie|stage equestre|soiree (jeux|gaming)",
+  "mots_hors": "vide-?greniers?|brocante|marche (hebdomadaire|aux puces|de|du|des|bio|nocturne|artisanal|aux)|\\bpetit marche\\b|\\btrail\\b|randonnee|\\brando\\b|\\bloto\\b|degustation|aquagym|gymnastique|\\byoga\\b|pilates|\\btournoi\\b|\\bfootball\\b|\\bsurf\\b|\\bkayak\\b|\\bgolf\\b|observation (de|des|d')|sortie nature|balade nature|\\bbelote\\b|\\bpermanence\\b|don du sang|\\bescape game\\b|repas|soiree crepes|tombola|parcours gonflable|troc et puces|bourse aux|forum des associations|vente de|croisiere|sophrologie|stage equestre|soiree (jeux|gaming)|\\bmenus?\\b|dejeuner|\\bdiner\\b|brunch|vente a emporter|reveillon|cuisine|patisserie|gourmand|\\bponey|a cheval|relaxation|meditation|\\bvelos?\\b|potager|verger|reparation|formation|\\bspa\\b|whisky|cocktail|patinoire|grande roue|boutique|boite aux lettres|chasse au|jeu de piste|collecte de",
+  "mots_marche": "marche (de|du|des|hebdomadaire|aux)|marches? de noel|vide-?greniers?|brocante|\\bfoire\\b",
   "mots_jeune": "jeune ?-?public|enfants?|en famille|tout-petits|bebes?|marionnette|heure du conte|des [2-9] ans|a partir de [2-9] ans|pere noel|\\bkids\\b",
   "mots_cinema_evenement": "plein air|festival|cine[ -]?(debat|doc|concert|club|rencontre|conference|gouter)|avant-premiere|rencontre|courts?-?metrages?|connaissances du monde|documentaire|debat|retrospective|projection",
   "mots_musique": [
@@ -225,10 +226,10 @@
     { "re": "\\brock\\b|\\bpop\\b|\\bpunk\\b|\\bindie?\\b|garage|grunge|tribute|pink floyd|\\bqueen\\b|coldplay|abba", "s": ["rock"] },
     { "re": "chanson|variete|\\bbrel\\b|brassens|goldman|\\bpiaf\\b|celine dion|karaoke", "s": ["chanson"] },
     { "re": "\\bjazz\\b|\\bblues\\b|swing|\\bsoul\\b|\\bfunk\\b|manouche|big band", "s": ["jazz"] },
-    { "re": "classique|symphoni|philharmoni|baroque|lyrique|\\bopera\\b|musique de chambre|quatuor|\\bsonates?\\b|\\bbach\\b|mozart|vivaldi|beethoven|chopin|\\brequiem\\b|recital|clavecin|\\bharpe\\b|\\borgue\\b|orchestre", "s": ["classique"] },
+    { "re": "classique|symphoni|philharmoni|baroque|lyrique|\\bopera\\b|musique de chambre|quatuor|\\bsonates?\\b|\\bbach\\b|mozart|vivaldi|beethoven|chopin|\\brequiem\\b|recital|clavecin|\\bpiano\\b|violon|\\bharpe\\b|\\borgue\\b|orchestre", "s": ["classique"] },
     { "re": "breton|celtique|celtic|\\bbagad|kan ha diskan|irlandais|\\birish\\b|ecossais|cornemuse|biniou|bombarde|chants? de marins?|\\bgwerz|\\btrad\\b|kan ar bobl|tri yann|dan ar braz", "s": ["trad"] },
     { "re": "reggae|\\bdub\\b|\\bska\\b|salsa|latino|cubain|\\btango\\b|flamenco|africain|afrobeat|klezmer|tsigane|balkan|musiques? du monde|bresil|\\bsamba\\b|orientale", "s": ["monde"] },
     { "re": "\\bfolk\\b|country|acoustique|bluegrass|americana", "s": ["folk"] },
-    { "re": "chorale|\\bchoeurs?\\b|gospel|musique sacree|polyphoni|chants? sacres?|a cappella", "s": ["gospel"] }
+    { "re": "chorale|\\bchoeurs?\\b|ensemble vocal|chants? de noel|chantons|gospel|musique sacree|polyphoni|chants? sacres?|a cappella", "s": ["gospel"] }
   ]
 }

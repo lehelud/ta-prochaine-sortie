@@ -16,7 +16,7 @@ export async function GET(_req, { params }) {
         <svg width={size} height={size} viewBox="0 0 512 512">
           <g transform={`translate(256 256) scale(${s}) translate(-256 -256)`}>
             {/* repère de localisation, comme l'appli jumelle, avec une note de musique */}
-            <path d="M256 56 C166 56 96 126 96 216 C96 330 256 462 256 462 C256 462 416 330 416 216 C416 126 346 56 256 56 Z" fill="#c6f432" />
+            <path d="M256 56 C166 56 96 126 96 216 C96 330 256 462 256 462 C256 462 416 330 416 216 C416 126 346 56 256 56 Z" fill="#ff8a2b" />
             <path d="M222 278 L222 146 L322 124 L322 252" stroke="#0f1b2d" strokeWidth="24" strokeLinejoin="round" fill="none" />
             <path d="M222 184 L322 162" stroke="#0f1b2d" strokeWidth="24" fill="none" />
             <ellipse cx="200" cy="280" rx="34" ry="26" fill="#0f1b2d" />

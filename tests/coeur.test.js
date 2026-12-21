@@ -29,6 +29,20 @@ test("non culturel, cinéma ordinaire, jeune public", () => {
   assert.deepEqual(cl("Ciné plein air", "ScreeningEvent").rubriques, ["cinema"]);
   assert.deepEqual(cl("Théâtre \"Pinocchio\" pour enfants", "TheaterEvent").rubriques, ["spectacle", "jeune-public"]);
 });
+test("cas relevés dans les vraies données", () => {
+  const D = "Concert|CulturalEvent|TheaterEvent|Exhibition";
+  assert.deepEqual(cl("Veillée contée autour de la forêt", D).rubriques, ["spectacle"]);
+  assert.deepEqual(cl("Marché de Noël de producteurs locaux", "Concert|CulturalEvent").rubriques, ["autre"]);
+  assert.deepEqual(cl("Exposition - Tout Oser - Hommage à Raymond Hains", "Exhibition|SaleEvent").rubriques, ["expo"]);
+  assert.deepEqual(cl("Le Trèfle - Casino de Pornic - Menu de Noël 2026", "CulturalEvent").rubriques, ["autre"]);
+  assert.deepEqual(cl("Atelier Pâtisserie - Bento Cake", "Workshop").rubriques, ["autre"]);
+  assert.deepEqual(cl("Cirque - Mon royaume pour un cheval", "CircusEvent").rubriques, ["cirque"]);
+  const g = regrouper([ev("Infoconcert", "Léon Phal", { artistes: ["Léon Phal"], categorie_source: "Jazz", date_debut: "2027-03-01" }), ev("DATAtourisme", "Concert - Léon Phal", { categorie_source: "Concert", ville: "Brest" })]);
+  assert.deepEqual(g.map((x) => x.sous[0]), ["jazz", "jazz"]);
+  const etat = { sources: {} };
+  integrer(etat, { source: "DATAtourisme", evenements: [{ ...ev("DATAtourisme", "Complet - Concert - Et hop dans la Hotte"), key: "h" }] }, T1);
+  assert.equal(etat.sources.DATAtourisme.evenements.h.statut, "complet");
+});
 test("dédoublonnage multi-sources", () => {
   const g = regrouper([
     ev("Infoconcert", "SLIFT", { categorie_source: "Rock", prix: { min: 25, max: 25 }, statut: "complet" }),
