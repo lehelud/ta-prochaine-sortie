@@ -1,12 +1,13 @@
 import { ImageResponse } from "next/og";
 
+// Android garde l'icône installée : si le dessin change, augmenter le « -v2 » dans manifest.js, layout.js et sw.js.
 // Icônes PNG générées à la volée : icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
-const FICHIERS = /^(icon-(192|512)|icon-maskable-512|apple-touch-icon)\.png$/;
+const FICHIERS = /^(icon-(192|512)|icon-maskable-512|apple-touch-icon)(-v\d+)?\.png$/;
 
 export async function GET(_req, { params }) {
   const { file } = await params;
   if (!FICHIERS.test(file)) return new Response("introuvable", { status: 404 });
-  const size = file.startsWith("apple") ? 180 : Number(file.match(/(\d+)\.png$/)[1]);
+  const size = file.startsWith("apple") ? 180 : Number(file.match(/-(192|512)/)[1]);
   const maskable = file.includes("maskable");
   const rounded = !maskable && !file.startsWith("apple");
   const s = maskable ? 0.78 : 1;
