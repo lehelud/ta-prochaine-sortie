@@ -5,7 +5,7 @@ from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 import genres
 from commun import Robots, joli, lire_dates, lire_heure, lire_prix, lire_statut
-from sources import festfr, infoconcert, spectable, tourisme_bretagne, tourisme_rennes
+from sources import festfr, infoconcert, salles_rennes, spectable, tourisme_bretagne, tourisme_rennes
 
 AUJ = date(2026, 12, 21)
 
@@ -102,3 +102,62 @@ def test_genres():
     rep = {"artists": [{"name": "Archive", "tags": [{"name": "trip hop", "count": 9}, {"name": "rock", "count": 4}, {"name": "x", "count": 0}]}, {"name": "Archive X", "tags": [{"name": "metal", "count": 50}]}]}
     assert genres.choisir("Archive", rep) == "trip hop, rock"
     assert genres.choisir("Rose", {"artists": [{"name": "Rose"}]}) == ""
+
+
+def test_liberte():
+    doc = HTMLParser("""<article salle="letage" class=""><a href="https://leliberte.fr/spectacles/zed/" class="link"></a><div class="links"><a><span>Réserver</span></a></div>
+      <div class="informations"><div class="titre">Zed Yun Pavarotti</div><div class="dates"><div class="">03 Fév 2027 - 20:00</div></div><div class="salle">L'Étage</div></div></article>
+      <article salle="leliberte" class="complet"><a href="https://leliberte.fr/spectacles/fabrice/" class="link"></a><div class="links"></div>
+      <div class="informations"><div class="titre">Fabrice Eboué</div><div class="dates"><div>12 Fév 2027 - complet</div><div>13 Fév 2027 - 00:00</div></div></div></article>""")
+    a, b, c = salles_rennes.liberte_liste(doc)
+    assert (a.titre, a.lieu, a.date_debut, a.heure, a.statut) == ("Zed Yun Pavarotti", "L'Étage", "2027-02-03", "20:00", "inconnu")
+    assert (b.date_debut, b.statut, c.date_debut, c.heure) == ("2027-02-12", "complet", "2027-02-13", None)
+
+
+def test_antipode():
+    bloc = '<div class="mosaique-evt-date-block"><span>{}</span> <span>{}</span> <span>{}</span> <span>2027</span></div>'
+    doc = HTMLParser(
+        '<article><a href="/agenda/expo" class="mosaique-evt-item">' + bloc.format("sam.", "06", "mars") + bloc.format("ven.", "02", "avril")
+        + '<h3 class="mosaique-evt-titre">At The Edge</h3><div class="mosaique-evt-type"><span>Exposition</span></div><div class="mosaique-evt-etiquette">Gratuit</div></a></article>'
+        + '<article><a href="/agenda/quiz" class="mosaique-evt-item">' + bloc.format("ven.", "05", "mars")
+        + '<h3 class="mosaique-evt-titre">Quiz</h3><div class="mosaique-evt-etiquette">Complet</div><div class="mosaique-evt-etiquette">Hors les murs</div></a></article>'
+    )
+    a, b = salles_rennes.antipode_liste(doc)
+    assert (a.date_debut, a.date_fin, a.prix["gratuit"], a.categorie_source) == ("2027-03-06", "2027-04-02", True, "Exposition | Gratuit")
+    assert (b.date_debut, b.date_fin, b.statut, b.lieu) == ("2027-03-05", None, "complet", None)
+
+
+@pytest.mark.parametrize(
+    ("texte", "attendu"),
+    [
+        ("28 — 30 jan 2027", (("2027-01-28", "2027-01-30"), None)),
+        ("29 jan — 05 fév 2027", (("2027-01-29", "2027-02-05"), None)),
+        ("Ven 12 mar — 20h30", (("2027-03-12", None), "20:30")),
+        ("Ven 13 nov — 20h30", None),  # déjà passé : le 13 novembre 2027 est un samedi
+    ],
+)
+def test_tnb_dates(texte, attendu, monkeypatch):
+    monkeypatch.setattr("commun.aujourdhui", lambda: date(2026, 12, 22))
+    assert salles_rennes.tnb_dates(texte) == attendu
+
+
+def test_opera():
+    def jours(t):
+        return [d[0] for d in salles_rennes.dates_listees(t)]
+
+    assert jours("6, 11 février et 13, 15 mai 2027") == ["2027-02-06", "2027-02-11", "2027-05-13", "2027-05-15"]
+    assert jours("Samedis 23 janvier, 20 février, 13 mars, 3 avril, 18 mai, 9 et 19 juin 2027")[-2:] == ["2027-06-09", "2027-06-19"]
+    assert salles_rennes.dates_listees("Du 29 décembre 2026 au 3 janvier 2027") == [("2026-12-29", "2027-01-03")]
+    doc = HTMLParser("""<article class="node--type-event"><div class="field--name-field-categories"><div class="field-item"> Concert </div></div><h2 class="node-title"><span>Lux</span></h2>
+      <div class="field--name-body"><div class="field-item"><p>Vendredi 22 janvier 2027 à 20h</p><p><u>HORS LES MURS</u></p><p><strong>Auditorium des Champs Libres, Rennes</strong></p></div></div>
+      <div class="readmore"><a href="/fr/evenement/lux">+</a></div></article>""")
+    (e,) = salles_rennes.opera_liste(doc)
+    assert (e.date_debut, e.heure, e.lieu, e.ville) == ("2027-01-22", "20:00", "Auditorium des Champs Libres", "Rennes")
+
+
+def test_ubu():
+    carte = '<div><a href="https://www.lestrans.com/agenda-ubu/{0}/"><span>ven.</span><span>08</span><span>Jan.</span><span>00H-06H</span><span>{1}</span><span>{0}</span><span>Tickets</span></a></div>'
+    doc = HTMLParser(carte.format("disconnect", "Techno Cambrousse présente") + carte.format("melou", "Les Trans présentent"))
+    assert [t for _, t in salles_rennes.ubu_liste(doc)] == ["disconnect", "melou"]
+    d = salles_rennes.ubu_detail(HTMLParser('<div id="lieuagenda"> UBU</div><div id="infosagenda"><div id="date"> vendredi 08 janvier 2027</div><div id="heurevt">00H-06H</div><div id="tarifs">De 15,99€ à 20€</div></div>'))
+    assert (d["dates"], d["heure"], d["prix"]["max"], d["lieu"]) == (("2027-01-08", None), None, 20.0, "Ubu")

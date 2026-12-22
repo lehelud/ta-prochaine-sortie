@@ -140,3 +140,13 @@ test("état des sources", () => {
   noterEtats(e, [{ source: "Fest.fr", erreur: null }], "b");
   assert.deepEqual(e.suivi["Fest.fr"], { essai: "b" });
 });
+
+test("salles : la période devient les séances connues ailleurs", () => {
+  const g = regrouper([
+    ev("TNB", "Tourmente", { date_debut: "2027-01-29", date_fin: "2027-02-05", heure: null, categorie_source: "Danse" }),
+    ev("Tourisme Rennes", "Tourmente", { n: 1, date_debut: "2027-01-29", heure: "20:00", categorie_source: "Danse" }),
+    ev("Tourisme Rennes", "Tourmente", { n: 2, date_debut: "2027-01-30", heure: "18:00", categorie_source: "Danse" }),
+  ]);
+  assert.deepEqual(g.map((x) => [x.date_debut, x.heure, x.date_fin, x.liens.length]), [["2027-01-29", "20:00", null, 2], ["2027-01-30", "18:00", null, 2]]);
+  assert.notDeepEqual(g[0].ids, g[1].ids);
+});

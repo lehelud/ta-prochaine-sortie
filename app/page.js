@@ -5,6 +5,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { correspond } from "@/lib/filtre";
 import { etatSource, SOURCES } from "@/lib/sources";
 import { distanceKm, jourParis, joursEntre, sansAccents } from "@/lib/texte";
+import Entete from "./Entete";
 import Evenement from "./Evenement";
 import { cap, COULEUR, LABEL, MOIS_LONG, RUBRIQUES, SOUS } from "./format";
 import { Ico } from "./Icones";
@@ -16,7 +17,6 @@ const Carte = dynamic(() => import("./Carte"), { ssr: false, loading: () => <p c
 
 const RAYONS = [10, 20, 30, 50, 80, "all"];
 const PAGE = 60;
-const PHOTO = "https://images.pexels.com/photos/1105666/pexels-photo-1105666.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=440&w=1200";
 
 // État mémorisé sur le téléphone
 function useMemoire(cle, defaut) {
@@ -225,69 +225,52 @@ export default function Page() {
 
   return (
     <>
-      <header className="top">
-        <div className="marque">
-          <svg viewBox="0 0 24 24" className="logo" aria-hidden="true">
-            <path d="M12 2a7.500 7.500 0 0 0-7.500 7.500C4.500 15 12 22 12 22s7.500-7 7.500-12.500A7.500 7.500 0 0 0 12 2z" fill="currentColor" />
-            <path d="M10.500 12.500V7l4.500-1v5.500" stroke="#0f1b2d" strokeWidth="1.400" fill="none" />
-            <circle cx="9.500" cy="12.500" r="1.400" fill="#0f1b2d" />
-            <circle cx="14" cy="11.500" r="1.400" fill="#0f1b2d" />
-          </svg>
-          <h1>Ta prochaine sortie</h1>
-        </div>
-        <div className="actions">
-          <button className="pos" onClick={() => setPanneau("position")}>
-            {Ico.lieu}
-            <span>{pos ? pos.label : "Ma zone"}</span>
-          </button>
-          <button className={`rouage ${onglet === "parametres" ? "on" : ""} ${panne ? "panne" : ""}`} onClick={() => aller("parametres")} aria-label={panne ? "Paramètres, un site source ne répond plus" : "Paramètres"}>
-            {Ico.reglages}
-          </button>
-        </div>
-      </header>
-
-      {onglet === "liste" && !lieu ? (
-        <div className="hero">
-          <img src={PHOTO} alt="" fetchPriority="high" />
-          <div />
-          <a className="credit" href="https://www.pexels.com/photo/people-at-concert-1105666/" target="_blank" rel="noreferrer">
-            Photo : Vishnu R Nair / Pexels
-          </a>
-        </div>
-      ) : null}
-
-      {(onglet === "liste" || onglet === "carte") && !lieu ? (
-        <div className="outils">
-          <label className="recherche">
-            {Ico.loupe}
-            <input type="search" placeholder="Artiste, salle, ville…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher" />
-          </label>
-          <div className="chips">
-            <button className={defautTypes ? "types" : "types on"} onClick={() => setPanneau("types")}>
-              {Ico.filtres} Types{defautTypes ? "" : ` · ${nTypes}`}
+      <Entete
+        actions={
+          <div className="actions">
+            <button className="pos" onClick={() => setPanneau("position")}>
+              {Ico.lieu}
+              <span>{pos ? pos.label : "Ma zone"}</span>
             </button>
-            <select className={mois ? "on" : ""} value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois">
-              <option value="">Tous les mois</option>
-              {moisDispo.map((m) => (
-                <option key={m} value={m}>
-                  {cap(MOIS_LONG[+m.slice(5) - 1])} {m.slice(0, 4)}
-                </option>
-              ))}
-            </select>
-            {[
-              ["weekend", "Ce week-end"],
-              ["gratuit", "Gratuit"],
-              ["jeune", "Jeune public"],
-              ["nouveaux", "Nouveaux"],
-              ["soir", "Ce soir"],
-            ].map(([c, l]) => (
-              <button key={c} className={chips.includes(c) ? "on" : ""} aria-pressed={chips.includes(c)} onClick={() => chip(c)}>
-                {l}
-              </button>
-            ))}
+            <button className={`rouage ${onglet === "parametres" ? "on" : ""} ${panne ? "panne" : ""}`} onClick={() => aller("parametres")} aria-label={panne ? "Paramètres, un site source ne répond plus" : "Paramètres"}>
+              {Ico.reglages}
+            </button>
           </div>
-        </div>
-      ) : null}
+        }
+      >
+        {(onglet === "liste" || onglet === "carte") && !lieu ? (
+          <div className="outils">
+            <label className="recherche">
+              {Ico.loupe}
+              <input type="search" placeholder="Artiste, salle, ville…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher" />
+            </label>
+            <div className="chips">
+              <button className={defautTypes ? "types" : "types on"} onClick={() => setPanneau("types")}>
+                {Ico.filtres} Types{defautTypes ? "" : ` · ${nTypes}`}
+              </button>
+              <select className={mois ? "on" : ""} value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois">
+                <option value="">Tous les mois</option>
+                {moisDispo.map((m) => (
+                  <option key={m} value={m}>
+                    {cap(MOIS_LONG[+m.slice(5) - 1])} {m.slice(0, 4)}
+                  </option>
+                ))}
+              </select>
+              {[
+                ["weekend", "Ce week-end"],
+                ["gratuit", "Gratuit"],
+                ["jeune", "Jeune public"],
+                ["nouveaux", "Nouveaux"],
+                ["soir", "Ce soir"],
+              ].map(([c, l]) => (
+                <button key={c} className={chips.includes(c) ? "on" : ""} aria-pressed={chips.includes(c)} onClick={() => chip(c)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </Entete>
 
       {onglet === "carte" ? (
         <main className="vue-carte">

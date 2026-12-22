@@ -1,11 +1,12 @@
 import { gunzipSync } from "node:zlib";
 import { authorized } from "@/lib/auth";
 import { enregistrer } from "@/lib/releve";
+import { SOURCES as SITES } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-const SOURCES = new Set(["Infoconcert", "Tourisme Rennes", "Tourisme Bretagne", "Spectable", "Fest.fr", "OpenAgenda"]);
+const SOURCES = new Set(SITES.map((s) => s.nom).filter((n) => n !== "DATAtourisme"));
 
 // Corps attendu : { releves: [{ source, evenements: [...], complet?, amorcage? }] }, compressé en gzip ou non.
 export async function POST(req) {

@@ -4,7 +4,7 @@ Concerts, spectacles, expositions et fest-noz en Bretagne (22, 29, 35, 44, 56). 
 
 ```
 Vercel, 1 fois par jour                    GitHub Actions, toutes les 6 h
-/api/cron : export DATAtourisme     collecte/ : Tourisme Rennes, Tourisme Bretagne,
+/api/cron : export DATAtourisme     collecte/ : salles de Rennes, Tourisme Rennes et Bretagne,
 + rappels de la veille                          Fest.fr, OpenAgenda (si clé), genres MusicBrainz
             └──────────────┬──────────────────────────┘ POST /api/ingest (jeton OIDC GitHub)
         classement → géocodage → dédoublonnage → alertes push → Blob privé → /api/events

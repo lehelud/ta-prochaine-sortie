@@ -18,14 +18,17 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
 import httpx
 
 import genres
 from commun import USER_AGENT, Event, Interdit, aujourdhui, log
 from sources import festfr, infoconcert, openagenda, spectable, tourisme_bretagne, tourisme_rennes
+from sources.salles_rennes import SALLES
 
-SOURCES = {m.NOM: m for m in (infoconcert, tourisme_rennes, tourisme_bretagne, spectable, festfr, openagenda)}
+MODULES: list[Any] = [infoconcert, *SALLES, tourisme_rennes, tourisme_bretagne, spectable, festfr, openagenda]
+SOURCES = {m.NOM: m for m in MODULES}
 # Ces deux sites répondent « 403 » au robot : on respecte ce refus. À réactiver si un accès est accordé.
 REFUSENT = {"Infoconcert", "Spectable"}
 AUDIENCE = "ta-prochaine-sortie"

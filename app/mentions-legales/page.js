@@ -1,3 +1,5 @@
+import Entete from "../Entete";
+
 export const metadata = { title: "Mentions légales · Ta prochaine sortie" };
 
 const Lien = ({ href, children }) => (
@@ -8,12 +10,14 @@ const Lien = ({ href, children }) => (
 
 export default function MentionsLegales() {
   return (
+    <>
+    <Entete Titre="p" />
     <main className="legal">
       <a href="/" className="retour">
         ← Retour aux sorties
       </a>
       <h1>Mentions légales</h1>
-      <p className="maj">Dernière mise à jour : 21 décembre 2026</p>
+      <p className="maj">Dernière mise à jour : 22 décembre 2026</p>
 
       <h2>Éditeur</h2>
       <p>
@@ -30,6 +34,11 @@ export default function MentionsLegales() {
       <ul>
         <li>
           <Lien href="https://www.data.gouv.fr/datasets/5b598be088ee387c0c353714/">DATAtourisme</Lien> (ADN Tourisme et offices de tourisme), sous Licence Ouverte 2.0, export mis à jour chaque jour.
+        </li>
+        <li>
+          Agendas publics des salles : <Lien href="https://leliberte.fr/spectacles/">Le Liberté et L&apos;Étage</Lien>, <Lien href="https://antipode-rennes.fr/agenda">Antipode</Lien>,{" "}
+          <Lien href="https://www.t-n-b.fr/programmation">Théâtre national de Bretagne</Lien>, <Lien href="https://www.opera-rennes.fr/fr/programmation">Opéra de Rennes</Lien> et{" "}
+          <Lien href="https://www.lestrans.com/saison-ubu/agenda_ubu/">Ubu (Trans Musicales)</Lien>.
         </li>
         <li>
           Pages publiques de <Lien href="https://www.tourisme-rennes.com/sortir/">Tourisme Rennes</Lien>,{" "}
@@ -69,5 +78,6 @@ export default function MentionsLegales() {
         <Lien href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</Lien>. Communes et adresses : geo.api.gouv.fr et Base Adresse Nationale. Police : Inter.
       </p>
     </main>
+    </>
   );
 }
