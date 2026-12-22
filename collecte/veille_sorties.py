@@ -59,8 +59,8 @@ def jeton() -> str:
     return r.json()["value"]
 
 
-def envoyer(url: str, releves: list[dict], trouves: dict[str, str] | None = None) -> None:
-    corps = gzip.compress(json.dumps({"releves": releves, "genres": trouves or {}}, ensure_ascii=False).encode())
+def envoyer(url: str, releves: list[dict], trouves: dict[str, str], bilan: list[dict]) -> None:
+    corps = gzip.compress(json.dumps({"releves": releves, "genres": trouves, "etats": bilan}, ensure_ascii=False).encode())
     r = httpx.post(url, content=corps, headers={"Authorization": f"Bearer {jeton()}", "Content-Type": "application/octet-stream", "User-Agent": USER_AGENT}, timeout=300)
     if r.status_code != 200:
         raise RuntimeError(f"HTTP {r.status_code} : {r.text[:300]}")
@@ -106,9 +106,11 @@ def main() -> int:
             trouves = futur.result() if futur else {}
         except Exception as exc:  # facultatif : n'empêche pas l'envoi
             log.warning("Genres : %s", exc)
-        if releves and url:
+        # l'état de chaque site part même si rien n'a été lu : la page Paramètres le montre
+        bilan = [{"source": nom, "erreur": err} for nom, _, infos, err in resultats if not infos.get("ignoree")]
+        if url:
             try:
-                envoyer(url, releves, trouves)
+                envoyer(url, releves, trouves, bilan)
             except Exception as exc:
                 erreurs.append(f"envoi : {exc}")
     for e in erreurs:

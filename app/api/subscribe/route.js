@@ -1,3 +1,4 @@
+import { DEPARTEMENTS } from "@/lib/geo";
 import { endpointOk } from "@/lib/push";
 import { readSubs, writeSubs } from "@/lib/store";
 import { RUBRIQUES, SOUS } from "@/lib/taxonomie";
@@ -23,8 +24,9 @@ export async function POST(req) {
       : null;
   const f = b.filtre;
   const filtre = f && Array.isArray(f.r) && Array.isArray(f.s) ? { r: f.r.filter((x) => R.has(x)), s: f.s.filter((x) => S.has(x)) } : null;
+  const deps = Array.isArray(b.deps) ? b.deps.filter((d) => DEPARTEMENTS.includes(d)) : null;
   const favs = Array.isArray(b.favs) ? b.favs.filter((k) => typeof k === "string" && /^[\w-]{10}$/.test(k)).slice(0, 500) : [];
-  lot.subs[b.endpoint] = { endpoint: b.endpoint, keys: { p256dh: b.keys.p256dh, auth: b.keys.auth }, zone, filtre, favs, alertes: prev?.alertes || [] };
+  lot.subs[b.endpoint] = { endpoint: b.endpoint, keys: { p256dh: b.keys.p256dh, auth: b.keys.auth }, zone, filtre, deps, favs, alertes: prev?.alertes || [] };
   await writeSubs(lot);
   return Response.json({ ok: true });
 }

@@ -1,10 +1,12 @@
 import { memo } from "react";
+import { lienAgenda } from "@/lib/agenda";
+import { jourParis } from "@/lib/texte";
 import { COULEUR, cap, court, heureFr, jourSemaine, LABEL, MOIS, principale, prixFr, STATUTS } from "./format";
 import { Ico } from "./Icones";
 
 const km = (d) => (d < 1 ? "< 1 km" : `${Math.round(d)} km`);
 
-function Evenement({ e, favori, nouveau, onFavori, onLieu }) {
+function Evenement({ e, favori, nouveau, duree, onFavori, onLieu }) {
   const p = principale(e);
   const prix = prixFr(e);
   const st = STATUTS[e.statut];
@@ -62,6 +64,11 @@ function Evenement({ e, favori, nouveau, onFavori, onLieu }) {
           {e.festival ? <span style={{ "--c": COULEUR.festival }}>{cap(e.festival.toLowerCase())}</span> : null}
         </p>
         <p className="liens">
+          {e.statut !== "annule" ? (
+            <a className="agenda" href={lienAgenda(e, jourParis(), duree)} target="_blank" rel="noreferrer">
+              {Ico.agenda} Ajouter à l&apos;agenda
+            </a>
+          ) : null}
           {e.liens.map(([s, u]) => (
             <a key={s} href={u} target="_blank" rel="noreferrer">
               {s} ↗

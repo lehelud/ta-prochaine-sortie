@@ -3,11 +3,13 @@
 import dynamic from "next/dynamic";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { correspond } from "@/lib/filtre";
+import { etatSource, SOURCES } from "@/lib/sources";
 import { distanceKm, jourParis, joursEntre, sansAccents } from "@/lib/texte";
 import Evenement from "./Evenement";
 import { cap, COULEUR, LABEL, MOIS_LONG, RUBRIQUES, SOUS } from "./format";
 import { Ico } from "./Icones";
 import { Panneau, Position, TOUT, Types } from "./Panneaux";
+import Parametres, { REGLAGES } from "./Parametres";
 import { usePush } from "./usePush";
 
 const Carte = dynamic(() => import("./Carte"), { ssr: false, loading: () => <p className="vide">Chargement de la carte…</p> });
@@ -69,12 +71,19 @@ export default function Page() {
   const [recents, setRecents] = useMemoire("adresses", []);
   const [filtre, setFiltre] = useMemoire("types", TOUT);
   const [tri, setTri] = useMemoire("tri", "date");
+  const [reglagesLus, setReglages] = useMemoire("reglages", REGLAGES);
+  const reglages = useMemo(() => ({ ...REGLAGES, ...reglagesLus }), [reglagesLus]);
   const recherche = useDeferredValue(q);
   const auj = jourParis();
 
   useEffect(() => {
     const p = new URLSearchParams(location.search);
     if (p.has("favoris")) setOnglet("favoris");
+    else if (!p.has("nouveaux")) {
+      try {
+        if (JSON.parse(localStorage.getItem("sorties.reglages"))?.ouverture === "carte") setOnglet("carte");
+      } catch {}
+    }
     if (p.has("nouveaux")) setChips(["nouveaux"]);
     let t;
     const charger = async () => {
@@ -99,7 +108,7 @@ export default function Page() {
   }, []);
 
   const zone = pos && rayon !== "all" ? { lat: pos.lat, lon: pos.lon, rayon } : null;
-  const push = usePush({ zone, filtre, favs });
+  const push = usePush({ zone, filtre, favs, deps: reglages.deps });
 
   // Préparation : texte de recherche et distance, une seule fois par chargement ou changement de position
   const tous = useMemo(() => {
@@ -127,9 +136,13 @@ export default function Page() {
   const filtres = useMemo(() => {
     const mots = sansAccents(recherche).split(" ").filter(Boolean);
     const [a, b] = weekend(auj);
+    const debut = jourParis(reglages.delai);
     return tous.filter((e) => {
       if (lieu) return e.lieu === lieu.lieu && e.ville === lieu.ville;
       if (!correspond(e, filtre)) return false;
+      if (e.dep && !reglages.deps.includes(e.dep)) return false;
+      if (reglages.masquer && (e.statut === "complet" || e.statut === "annule")) return false;
+      if (debut > auj && (e.date_fin || e.date_debut) < debut) return false;
       if (mots.length && !mots.every((m) => e.cherche.includes(m))) return false;
       if (mois && !(e.date_debut.slice(0, 7) <= mois && (e.date_fin || e.date_debut).slice(0, 7) >= mois)) return false;
       for (const c of chips) {
@@ -141,7 +154,7 @@ export default function Page() {
       }
       return true;
     });
-  }, [tous, filtre, recherche, mois, chips, lieu, auj]);
+  }, [tous, filtre, recherche, mois, chips, lieu, auj, reglages]);
 
   const liste = useMemo(() => {
     if (onglet === "favoris") return tous.filter(estFav);
@@ -178,7 +191,7 @@ export default function Page() {
     return { sections, enCours, annee, total: avenir.length };
   }, [liste, tri, pos, onglet, auj]);
 
-  useEffect(() => setLimite(PAGE), [onglet, filtre, recherche, mois, chips, lieu, tri, rayon, pos]);
+  useEffect(() => setLimite(PAGE), [onglet, filtre, recherche, mois, chips, lieu, tri, rayon, pos, reglages]);
 
   // Affichage progressif : la suite arrive quand on approche du bas
   const sentinelle = useRef(null);
@@ -204,8 +217,9 @@ export default function Page() {
     setLieu(null);
     scrollTo(0, 0);
   };
-  const carte = (e) => <Evenement key={e.ids[0]} e={e} favori={estFav(e)} nouveau={e.nouveau} onFavori={basculerFav} onLieu={ouvrirLieu} />;
+  const carte = (e) => <Evenement key={e.ids[0]} e={e} duree={reglages.duree} favori={estFav(e)} nouveau={e.nouveau} onFavori={basculerFav} onLieu={ouvrirLieu} />;
 
+  const panne = data ? SOURCES.some((x) => etatSource(x, data.sources?.[x.nom]).niveau === "panne") : false;
   let reste = limite;
   const vide = !total && !enCours.length && !annee.length;
 
@@ -221,25 +235,28 @@ export default function Page() {
           </svg>
           <h1>Ta prochaine sortie</h1>
         </div>
-        <button className="pos" onClick={() => setPanneau("position")}>
-          {Ico.lieu}
-          <span>{pos ? pos.label : "Où êtes-vous ?"}</span>
-        </button>
+        <div className="actions">
+          <button className="pos" onClick={() => setPanneau("position")}>
+            {Ico.lieu}
+            <span>{pos ? pos.label : "Ma zone"}</span>
+          </button>
+          <button className={`rouage ${onglet === "parametres" ? "on" : ""} ${panne ? "panne" : ""}`} onClick={() => aller("parametres")} aria-label={panne ? "Paramètres, un site source ne répond plus" : "Paramètres"}>
+            {Ico.reglages}
+          </button>
+        </div>
       </header>
 
       {onglet === "liste" && !lieu ? (
         <div className="hero">
           <img src={PHOTO} alt="" fetchPriority="high" />
-          <div>
-            <p className="accroche">Qu&apos;est-ce qu&apos;on fait ce soir ?</p>
-          </div>
+          <div />
           <a className="credit" href="https://www.pexels.com/photo/people-at-concert-1105666/" target="_blank" rel="noreferrer">
             Photo : Vishnu R Nair / Pexels
           </a>
         </div>
       ) : null}
 
-      {onglet !== "favoris" && !lieu ? (
+      {(onglet === "liste" || onglet === "carte") && !lieu ? (
         <div className="outils">
           <label className="recherche">
             {Ico.loupe}
@@ -249,17 +266,6 @@ export default function Page() {
             <button className={defautTypes ? "types" : "types on"} onClick={() => setPanneau("types")}>
               {Ico.filtres} Types{defautTypes ? "" : ` · ${nTypes}`}
             </button>
-            {[
-              ["soir", "Ce soir"],
-              ["weekend", "Ce week-end"],
-              ["gratuit", "Gratuit"],
-              ["jeune", "Jeune public"],
-              ["nouveaux", "Nouveaux"],
-            ].map(([c, l]) => (
-              <button key={c} className={chips.includes(c) ? "on" : ""} aria-pressed={chips.includes(c)} onClick={() => chip(c)}>
-                {l}
-              </button>
-            ))}
             <select className={mois ? "on" : ""} value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois">
               <option value="">Tous les mois</option>
               {moisDispo.map((m) => (
@@ -268,6 +274,17 @@ export default function Page() {
                 </option>
               ))}
             </select>
+            {[
+              ["weekend", "Ce week-end"],
+              ["gratuit", "Gratuit"],
+              ["jeune", "Jeune public"],
+              ["nouveaux", "Nouveaux"],
+              ["soir", "Ce soir"],
+            ].map(([c, l]) => (
+              <button key={c} className={chips.includes(c) ? "on" : ""} aria-pressed={chips.includes(c)} onClick={() => chip(c)}>
+                {l}
+              </button>
+            ))}
           </div>
         </div>
       ) : null}
@@ -290,6 +307,26 @@ export default function Page() {
             <p>Un point par lieu, ou par commune quand la salle n&apos;est pas localisée. Le rayon ne s&apos;applique qu&apos;à la liste.</p>
           </details>
         </main>
+      ) : onglet === "parametres" ? (
+        <Parametres
+          reglages={reglages}
+          setReglages={setReglages}
+          sources={data?.sources}
+          updatedAt={data?.updatedAt}
+          pos={pos}
+          rayon={rayon}
+          setRayon={setRayon}
+          tri={tri}
+          setTri={setTri}
+          nTypes={defautTypes ? "Tous" : nTypes}
+          alertes={push.actif}
+          ouvrir={setPanneau}
+          effacer={async () => {
+            if (push.actif) await push.desactiver();
+            Object.keys(localStorage).forEach((k) => k.startsWith("sorties.") && localStorage.removeItem(k));
+            location.href = "/";
+          }}
+        />
       ) : (
         <main className="liste">
           {lieu ? (
@@ -380,6 +417,7 @@ export default function Page() {
                       setQ("");
                       setFiltre(TOUT);
                       if (pos) setRayon("all");
+                      setReglages(REGLAGES);
                     }}
                   >
                     Enlever tous les filtres
@@ -390,15 +428,7 @@ export default function Page() {
           ) : null}
 
           <footer>
-            {data?.updatedAt ? (
-              <p>
-                Mis à jour le {new Date(data.updatedAt).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Sources :{" "}
-                {Object.entries(data.sources)
-                  .map(([n, s]) => `${n} (${s.total})`)
-                  .join(", ")}
-                .
-              </p>
-            ) : null}
+            <button onClick={() => aller("parametres")}>État des sources et paramètres</button>
             <a href="/mentions-legales">Mentions légales</a>
           </footer>
         </main>

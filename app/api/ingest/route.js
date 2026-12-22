@@ -10,16 +10,17 @@ const SOURCES = new Set(["Infoconcert", "Tourisme Rennes", "Tourisme Bretagne", 
 // Corps attendu : { releves: [{ source, evenements: [...], complet?, amorcage? }] }, compressé en gzip ou non.
 export async function POST(req) {
   if (!(await authorized(req))) return Response.json({ error: "non autorisé" }, { status: 401 });
-  let releves, genres;
+  let releves, genres, etats;
   try {
     const brut = Buffer.from(await req.arrayBuffer());
     const texte = brut[0] === 0x1f && brut[1] === 0x8b ? gunzipSync(brut, { maxOutputLength: 60_000_000 }) : brut;
-    ({ releves, genres = {} } = JSON.parse(texte.toString("utf8")));
+    ({ releves, genres = {}, etats } = JSON.parse(texte.toString("utf8")));
     if (!Array.isArray(releves) || !releves.every((r) => SOURCES.has(r.source) && Array.isArray(r.evenements))) throw new Error("format");
+    if (etats && !(Array.isArray(etats) && etats.every((x) => SOURCES.has(x.source)))) throw new Error("format");
   } catch {
     return Response.json({ error: "corps illisible" }, { status: 400 });
   }
-  const r = await enregistrer(releves, genres);
+  const r = await enregistrer(releves, genres, etats);
   console.log("ingest", JSON.stringify(r));
   return Response.json(r);
 }

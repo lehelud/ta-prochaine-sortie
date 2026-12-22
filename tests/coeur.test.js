@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { lienAgenda } from "../lib/agenda.js";
 import { messageNouveaux, messagesStatut, messagesVeille } from "../lib/alertes.js";
 import { convertir } from "../lib/datatourisme.js";
 import { correspond } from "../lib/filtre.js";
 import { regrouper } from "../lib/fusion.js";
-import { integrer } from "../lib/releve.js";
+import { etatSource } from "../lib/sources.js";
+import { integrer, noterEtats } from "../lib/releve.js";
 import { classer } from "../lib/taxonomie.js";
 
 const cl = (titre, categorie_source, x = {}) => classer({ titre, categorie_source, ...x });
@@ -112,4 +114,29 @@ Paris,${o}EntertainmentAndEvent,48,2,Rue,75001#Paris,2027-01-05<->2027-01-05,#,,
   assert.equal(l[0].url, "http://l.fr/");
   assert.equal(l[1].permanent, true);
   assert.deepEqual(l.slice(2).map((x) => x.date_debut), ["2027-01-05", "2027-01-06"]);
+});
+test("lien Google Agenda", () => {
+  const q = (x) => new URL(lienAgenda({ titre: "Slift & co", ville: "Rennes", lieu: "Antipode", liens: [["Fest.fr", "https://f.fr/a?b=1&c=2"]], date_debut: "2027-02-20", ...x }, "2026-12-22")).searchParams;
+  assert.equal(q({ heure: "20:30" }).get("dates"), "20270220T203000/20270220T223000");
+  assert.equal(q({ heure: "23:00", date_debut: "2026-12-31" }).get("dates"), "20261231T230000/20270101T010000");
+  assert.equal(q({}).get("dates"), "20270220/20270221");
+  assert.equal(q({ date_fin: "2027-02-22" }).get("dates"), "20270220/20270223");
+  assert.equal(q({ date_debut: "2026-10-01", date_fin: "2027-02-22" }).get("dates"), "20261222/20261223");
+  assert.equal(q({}).get("text"), "Slift & co");
+  assert.equal(q({}).get("details"), "Fest.fr : https://f.fr/a?b=1&c=2");
+});
+test("état des sources", () => {
+  const t = Date.parse("2026-12-22T12:00:00Z");
+  const il = (h) => new Date(t - h * 3600000).toISOString();
+  const n = (x, s = { max: 13 }) => etatSource(s, x, t).niveau;
+  assert.equal(n({ maj: il(3), essai: il(3) }), "ok");
+  assert.equal(n({ maj: il(9), essai: il(3), erreur: "HTTP 503" }), "alerte");
+  assert.equal(n({ maj: il(20) }), "alerte");
+  assert.equal(n({ maj: il(50), erreur: "HTTP 503" }), "panne");
+  assert.equal(n({ erreur: "HTTP 403" }), "panne");
+  assert.equal(n(undefined, { inactif: "x" }), "inactif");
+  const e = { sources: {} };
+  noterEtats(e, [{ source: "Fest.fr", erreur: "HTTP 503" }], "a");
+  noterEtats(e, [{ source: "Fest.fr", erreur: null }], "b");
+  assert.deepEqual(e.suivi["Fest.fr"], { essai: "b" });
 });

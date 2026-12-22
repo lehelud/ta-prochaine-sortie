@@ -14,5 +14,7 @@ export const Ico = {
   filtres: <S><path d="M4 6h16M7 12h10M10 18h4" /></S>,
   fermer: <S><path d="M6 6l12 12M18 6 6 18" /></S>,
   bas: <S><path d="m6 9 6 6 6-6" /></S>,
+  agenda: <S><path d="M4 6.500h16v14H4zM4 10.500h16M8 3.500v5M16 3.500v5M12 13v5M9.500 15.500h5" /></S>,
+  reglages: <S><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></S>,
   cible: <S><circle cx="12" cy="12" r="7" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></S>,
 };

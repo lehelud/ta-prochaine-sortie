@@ -7,7 +7,7 @@ import re
 import httpx
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
-from commun import Event, Site, cartes, lire_dates, lire_heure, sans_accents, textes
+from commun import Event, Site, cartes, lire_dates, lire_heure, log, sans_accents, textes
 
 NOM = "Tourisme Bretagne"
 BASE = "https://www.tourismebretagne.com"
@@ -55,6 +55,9 @@ def collecter(etat: dict) -> tuple[list[Event], dict]:
         except httpx.HTTPStatusError as exc:
             if n > 1 and exc.response.status_code == 404:  # après la dernière page
                 break
-            raise
+            if not evs:
+                raise
+            log.warning("%s : arrêt page %d (%s), on garde les pages déjà lues", NOM, n, exc)
+            break
         evs.update({e.key: e for e in lus if e.key not in evs})
     return list(evs.values()), {}
