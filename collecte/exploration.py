@@ -7,13 +7,13 @@ from urllib.parse import urljoin, urlsplit
 
 from commun import Site, json_ld, lire_dates, textes
 
-BASES = [
-    "https://leliberte.fr",
-    "https://www.antipode-rennes.fr",
-    "https://www.ubu-rennes.com",
-    "https://www.t-n-b.fr",
-    "https://www.opera-rennes.fr",
-]
+# (site, pages à montrer) ; sans page, on suit les liens de l'accueil
+CIBLES = {
+    "https://antipode-rennes.fr": ["/", "/agenda"],
+    "https://www.t-n-b.fr": ["/calendrier?periods=1", "/calendrier?periods=1&page=2", "/programmation?subsections=spectacles"],
+    "https://www.opera-rennes.fr": ["/fr/programmation", "/fr/evenement/cosi-fan-tutte"],
+    "https://www.lestrans.com": ["/"],
+}
 MOTS = re.compile(r"agenda|programm|calendrier|saison|evenement|event|spectacle|concert", re.I)
 
 
@@ -27,11 +27,7 @@ def explorer(base: str) -> None:
     print("\n#####", base)
     site = Site(base)
     print("robots :", site.robots.regles[:25], "délai", site.robots.delai)
-    doc = site.page("/")
-    utiles = [u for u in liens(doc, base) if MOTS.search(u)]
-    print("accueil :", utiles[:45])
-    pages = [u for u in utiles if len(urlsplit(u).path.strip("/").split("/")) == 1 and urlsplit(u).path.strip("/")]
-    for u in sorted(pages, key=lambda u: (not re.search(r"agenda|programm|calendrier", u), len(u)))[:2]:
+    for u in CIBLES.get(base) or ["/"]:
         try:
             d = site.page(u)
         except Exception as exc:
@@ -39,18 +35,20 @@ def explorer(base: str) -> None:
             continue
         ls = liens(d, base)
         print("PAGE", u, len(ls), "liens ; formes :", Counter("/".join(urlsplit(x).path.split("/")[:-1] or [""]) for x in ls).most_common(8))
+        print("UTILES", [x for x in ls if MOTS.search(x)][:30])
         print("LD", Counter(str(x.get("@type")) for x in json_ld(d)).most_common(6), "ical/pagination", [x for x in ls if re.search(r"ical|\.ics|page[=/]\d", x)][:6])
         t = textes(d.css_first("main") or d.body)
         i = next((k for k, x in enumerate(t) if lire_dates(x)), 0)
-        print("TEXTES", t[max(0, i - 8) : i + 50])
+        print("TEXTES", t[max(0, i - 12) : i + 60])
         zone = " ".join(((d.css_first("main") or d.body).html or "").split())
+        zone = re.sub(r"url\(data:[^)]*\)|https?://[^\s\"']{90,}", "…", zone)
         zone = re.sub(r"<(script|style|svg)\b.*?</\1>", "", zone)
         m = re.search(re.escape(t[i]), zone) if t else None
-        print("HTML", zone[max(0, (m.start() if m else 0) - 1500) :][:3500])
+        print("HTML", zone[max(0, (m.start() if m else 0) - 700) :][:2600])
 
 
 if __name__ == "__main__":
-    for b in sys.argv[1:] or BASES:
+    for b in sys.argv[1:] or CIBLES:
         try:
             explorer(b)
         except Exception as exc:
