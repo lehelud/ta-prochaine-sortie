@@ -9,10 +9,8 @@ from commun import Site, json_ld, lire_dates, textes
 
 # (site, pages à montrer) ; sans page, on suit les liens de l'accueil
 CIBLES = {
-    "https://antipode-rennes.fr": ["/", "/agenda"],
-    "https://www.t-n-b.fr": ["/calendrier?periods=1", "/calendrier?periods=1&page=2", "/programmation?subsections=spectacles"],
-    "https://www.opera-rennes.fr": ["/fr/programmation", "/fr/evenement/cosi-fan-tutte"],
-    "https://www.lestrans.com": ["/"],
+    "https://leliberte.fr": ["/spectacles/so-floyd-2/", "/spectacles/clement-viktorovitch/", "/spectacles/page/2/", "/spectacles/page/20/"],
+    "https://antipode-rennes.fr": ["/agenda/altin-gun-2027"],
 }
 MOTS = re.compile(r"agenda|programm|calendrier|saison|evenement|event|spectacle|concert", re.I)
 
