@@ -347,7 +347,7 @@ def ubu(etat: dict) -> tuple[list[Event], dict]:
     return situer(evs, etat), {}
 
 
-# ------------------------------------------------------------------ Le Grand Logis, Bruz
+# ------------------------------------------------------------------ Le Grand Logis (Bruz)
 
 
 def logis_liste(doc: HTMLParser) -> list[Event]:
