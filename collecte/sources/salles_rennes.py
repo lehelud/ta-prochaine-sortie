@@ -41,7 +41,7 @@ ADRESSES = {
     UBU: "1 rue Saint-Hélier 35000 Rennes",
     LOGIS: "10 avenue du Général de Gaulle 35170 Bruz",
 }
-MAX_DATES = 12
+MAX_DATES = 12  # au-delà, une seule fiche
 
 
 @dataclass
