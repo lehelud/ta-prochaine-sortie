@@ -163,6 +163,8 @@
     "workshop": { "r": ["atelier"] },
     "theatre musical": { "r": ["spectacle", "musique"] },
     "evenement": { "neutre": true },
+    "cine concert": { "r": ["musique"] },
+    "magie": { "r": ["spectacle"] },
     "atelier": { "r": ["atelier"] },
     "rencontre": { "r": ["conference"] },
     "rencontres": { "r": ["conference"] },

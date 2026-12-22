@@ -1,4 +1,4 @@
-"""Agendas officiels des grandes salles de Rennes : Le Liberté / L'Étage, Antipode, TNB, Opéra, Ubu."""
+"""Agendas officiels des grandes salles de Rennes et alentours : Le Liberté / L'Étage, Antipode, TNB, Opéra, Ubu, Grand Logis (Bruz)."""
 
 from __future__ import annotations
 
@@ -12,10 +12,12 @@ from selectolax.lexbor import LexborHTMLParser as HTMLParser
 from selectolax.lexbor import LexborNode as Node
 
 from commun import (
+    LIBELLES,
     RE_DATE,
     Event,
     Site,
     aujourdhui,
+    canon,
     cartes,
     joli,
     json_ld,
@@ -30,13 +32,14 @@ from commun import (
     textes,
 )
 
-LIBERTE, ANTIPODE, TNB, OPERA, UBU = "Le Liberté", "Antipode", "TNB", "Opéra de Rennes", "Ubu"
+LIBERTE, ANTIPODE, TNB, OPERA, UBU, LOGIS = "Le Liberté", "Antipode", "TNB", "Opéra de Rennes", "Ubu", "Le Grand Logis"
 ADRESSES = {
     LIBERTE: "1 esplanade du Général de Gaulle 35000 Rennes",
     ANTIPODE: "75 avenue Jules Maniez 35000 Rennes",
     TNB: "1 rue Saint-Hélier 35000 Rennes",
     OPERA: "place de la Mairie 35000 Rennes",
     UBU: "1 rue Saint-Hélier 35000 Rennes",
+    LOGIS: "10 avenue du Général de Gaulle 35170 Bruz",
 }
 MAX_DATES = 12
 
@@ -344,6 +347,39 @@ def ubu(etat: dict) -> tuple[list[Event], dict]:
     return situer(evs, etat), {}
 
 
+# ------------------------------------------------------------------ Le Grand Logis, Bruz
+
+
+def logis_liste(doc: HTMLParser) -> list[Event]:
+    evs = []
+    for a in doc.css("a.listSpectacle__item[href]"):
+        dates, titre = lire_dates(txt(a, ".dateBloc")), txt(a, ".listSpectacle__item__title span")
+        if not dates or not titre:
+            continue
+        # genre libre : « jazz manouche / swing », « magie / Musique »
+        genre = txt(a, ".listSpectacle__item__title small")
+        connus = [x.strip() for x in genre.split("/") if canon(x) in LIBELLES]
+        musique = re.search(r"jazz|rock|folk|soul|pop|blues|chanson|musique|swing|concert|funk|electro", sans_accents(genre))
+        evs.append(
+            evenement(
+                LOGIS,
+                lien(a, "https://legrandlogis-bruz.fr"),
+                titre,
+                dates,
+                ville="Bruz",
+                heure=heure_utile(txt(a, ".dateBloc__item__hour")),
+                categorie_source=" | ".join(connus) or ("Concert" if musique else "Spectacle"),
+                description=genre or None,
+                statut=lire_statut(" ".join(textes(a))),
+            )
+        )
+    return evs
+
+
+def logis(etat: dict) -> tuple[list[Event], dict]:
+    return situer(logis_liste(Site("https://legrandlogis-bruz.fr").page("/programmation/")), etat), {}
+
+
 def sans_doublon(lire: Callable[[dict], tuple[list[Event], dict]]) -> Callable[[dict], tuple[list[Event], dict]]:
     """Deux séances le même jour gardent deux clés ; une même fiche lue deux fois n'en garde qu'une."""
 
@@ -360,4 +396,4 @@ def sans_doublon(lire: Callable[[dict], tuple[list[Event], dict]]) -> Callable[[
     return f
 
 
-SALLES = [Salle(n, sans_doublon(f)) for n, f in ((LIBERTE, liberte), (ANTIPODE, antipode), (TNB, tnb), (OPERA, opera), (UBU, ubu))]
+SALLES = [Salle(n, sans_doublon(f)) for n, f in ((LIBERTE, liberte), (ANTIPODE, antipode), (TNB, tnb), (OPERA, opera), (UBU, ubu), (LOGIS, logis))]

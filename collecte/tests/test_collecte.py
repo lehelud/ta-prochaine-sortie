@@ -161,3 +161,16 @@ def test_ubu():
     assert [t for _, t in salles_rennes.ubu_liste(doc)] == ["disconnect", "melou"]
     d = salles_rennes.ubu_detail(HTMLParser('<div id="lieuagenda"> UBU</div><div id="infosagenda"><div id="date"> vendredi 08 janvier 2027</div><div id="heurevt">00H-06H</div><div id="tarifs">De 15,99€ à 20€</div></div>'))
     assert (d["dates"], d["heure"], d["prix"]["max"], d["lieu"]) == (("2027-01-08", None), None, 20.0, "Ubu")
+
+
+def test_grand_logis(monkeypatch):
+    monkeypatch.setattr("commun.aujourdhui", lambda: date(2026, 12, 22))
+    jour = '<p class="dateBloc__item"><span>{}</span> <span>{}</span> <span>janv</span></p>'
+    doc = HTMLParser(
+        '<a href="https://legrandlogis-bruz.fr/spectacle/ala-ni/" class="listSpectacle__item"><div class="dateBloc"><p><span>Vendredi</span> <span>08</span> <span>janv</span> <span class="dateBloc__item__hour">20h30</span></p></div><h2 class="listSpectacle__item__title"><small> Jazz / soul </small><span>Ala.ni</span></h2></a>'
+        '<a href="/spectacle/semaine/" class="listSpectacle__item"><div class="dateBloc">' + jour.format("Samedi", 23) + "<p>au</p>" + jour.format("Samedi", 30)
+        + '</div><h2 class="listSpectacle__item__title"><small>jazz manouche / swing</small><span>Semaine</span></h2></a>'
+    )
+    a, b = salles_rennes.logis_liste(doc)
+    assert (a.titre, a.date_debut, a.heure, a.categorie_source, a.ville) == ("Ala.ni", "2027-01-08", "20:30", "Jazz", "Bruz")
+    assert (b.date_debut, b.date_fin, b.categorie_source) == ("2027-01-23", "2027-01-30", "Concert")

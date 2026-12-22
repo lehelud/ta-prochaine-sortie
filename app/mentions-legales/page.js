@@ -37,7 +37,8 @@ export default function MentionsLegales() {
         </li>
         <li>
           Agendas publics des salles : <Lien href="https://leliberte.fr/spectacles/">Le Liberté et L&apos;Étage</Lien>, <Lien href="https://antipode-rennes.fr/agenda">Antipode</Lien>,{" "}
-          <Lien href="https://www.t-n-b.fr/programmation">Théâtre national de Bretagne</Lien>, <Lien href="https://www.opera-rennes.fr/fr/programmation">Opéra de Rennes</Lien> et{" "}
+          <Lien href="https://www.t-n-b.fr/programmation">Théâtre national de Bretagne</Lien>, <Lien href="https://www.opera-rennes.fr/fr/programmation">Opéra de Rennes</Lien>,{" "}
+          <Lien href="https://legrandlogis-bruz.fr/programmation/">Le Grand Logis à Bruz</Lien> et{" "}
           <Lien href="https://www.lestrans.com/saison-ubu/agenda_ubu/">Ubu (Trans Musicales)</Lien>.
         </li>
         <li>
