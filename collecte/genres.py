@@ -43,7 +43,7 @@ def chercher(url_events: str, vus: dict[str, str]) -> dict[str, str]:
     with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=20) as http:
         debut, echecs, cherches = time.monotonic(), 0, 0
         for n in a_faire[:MAX]:
-            if time.monotonic() - debut > BUDGET_S or echecs >= 8:
+            if time.monotonic() - debut > BUDGET_S or echecs >= 20:
                 break
             time.sleep(1.1)
             try:
@@ -51,7 +51,7 @@ def chercher(url_events: str, vus: dict[str, str]) -> dict[str, str]:
                 rep = http.get(API, params={"query": f'artist:"{q}"', "fmt": "json", "limit": 10})
                 if rep.status_code == 503:  # trop de demandes : on lève le pied
                     echecs += 1
-                    time.sleep(5)
+                    time.sleep(min(int(rep.headers.get("Retry-After", "5") or 5), 30))
                     continue
                 rep.raise_for_status()
                 vus[n] = choisir(n, rep.json())

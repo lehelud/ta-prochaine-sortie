@@ -37,9 +37,14 @@ test("cas relevés dans les vraies données", () => {
   assert.deepEqual(cl("Le Trèfle - Casino de Pornic - Menu de Noël 2026", "CulturalEvent").rubriques, ["autre"]);
   assert.deepEqual(cl("Atelier Pâtisserie - Bento Cake", "Workshop").rubriques, ["autre"]);
   assert.deepEqual(cl("Cirque - Mon royaume pour un cheval", "CircusEvent").rubriques, ["cirque"]);
+  assert.deepEqual(cl("Cinéma : projection d’un film d’animation & goûter", "Spectacles et Théâtre").rubriques, ["cinema"]);
+  assert.equal(cl("Cinéma « Opération Père Noël »", "Spectacles et théâtre"), null);
+  assert.deepEqual(cl("Après-midi dansant à Pornic", "Concert|DanceEvent").rubriques, ["danse"]);
   const g = regrouper([ev("Infoconcert", "Léon Phal", { artistes: ["Léon Phal"], categorie_source: "Jazz", date_debut: "2027-03-01" }), ev("DATAtourisme", "Concert - Léon Phal", { categorie_source: "Concert", ville: "Brest" })]);
   assert.deepEqual(g.map((x) => x.sous[0]), ["jazz", "jazz"]);
   const etat = { sources: {} };
+  integrer(etat, { source: "Fest.fr", evenements: [{ ...ev("Fest.fr", "X"), key: "v", ville: "SAINT-MALO" }] }, T1);
+  assert.equal(etat.sources["Fest.fr"].evenements.v.ville, "Saint-Malo");
   integrer(etat, { source: "DATAtourisme", evenements: [{ ...ev("DATAtourisme", "Complet - Concert - Et hop dans la Hotte"), key: "h" }] }, T1);
   assert.equal(etat.sources.DATAtourisme.evenements.h.statut, "complet");
 });
