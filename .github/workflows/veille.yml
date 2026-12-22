@@ -43,7 +43,7 @@ jobs:
       - run: uv run pytest -q
       - name: Diagnostic
         if: contains(github.event.head_commit.message, '[diagnostic]')
-        run: uv run python diagnostic.py
+        run: uv run python ${{ contains(github.event.head_commit.message, '[exploration]') && 'exploration.py' || 'diagnostic.py' }}
       - name: Collecter
         if: ${{ !contains(github.event.head_commit.message, '[diagnostic]') }}
         env:
