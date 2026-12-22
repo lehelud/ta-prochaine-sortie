@@ -9,8 +9,8 @@ from commun import Site, json_ld, lire_dates, textes
 
 # (site, pages à montrer) ; sans page, on suit les liens de l'accueil
 CIBLES = {
-    "https://leliberte.fr": ["/spectacles/so-floyd-2/", "/spectacles/clement-viktorovitch/", "/spectacles/page/2/", "/spectacles/page/20/"],
-    "https://antipode-rennes.fr": ["/agenda/altin-gun-2027"],
+    "https://www.lestrans.com": ["/saison-ubu/agenda_ubu/", "/agenda-ubu/disconnect/"],
+    "https://antipode-rennes.fr": ["/agenda/altin-gun-2027", "/agenda/exilience-une-exposition-du-collectif-3mm"],
 }
 MOTS = re.compile(r"agenda|programm|calendrier|saison|evenement|event|spectacle|concert", re.I)
 
@@ -35,6 +35,9 @@ def explorer(base: str) -> None:
         print("PAGE", u, len(ls), "liens ; formes :", Counter("/".join(urlsplit(x).path.split("/")[:-1] or [""]) for x in ls).most_common(8))
         print("UTILES", [x for x in ls if MOTS.search(x)][:30])
         print("LD", Counter(str(x.get("@type")) for x in json_ld(d)).most_common(6), "ical/pagination", [x for x in ls if re.search(r"ical|\.ics|page[=/]\d", x)][:6])
+        for x in json_ld(d):
+            if "Event" in str(x.get("@type")):
+                print("EVENT", str({k: v for k, v in x.items() if k != "description"})[:1500])
         t = textes(d.css_first("main") or d.body)
         i = next((k for k, x in enumerate(t) if lire_dates(x)), 0)
         print("TEXTES", t[max(0, i - 12) : i + 60])
