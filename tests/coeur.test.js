@@ -67,8 +67,8 @@ test("dédoublonnage multi-sources", () => {
 });
 test("ne fusionne pas des événements différents", () => {
   assert.equal(regrouper([ev("Fest.fr", "Noël"), ev("Spectable", "Noël au château de Fougères")]).length, 2);
-  assert.equal(regrouper([ev("Fest.fr", "Slift", { heure: "14:00" }), ev("Spectable", "Slift")]).length, 2);
-  assert.equal(regrouper([ev("Spectable", "Casse-Noisette", { heure: "15:00" }), ev("Spectable", "Casse-Noisette", { heure: "20:00" })]).length, 2);
+  assert.equal(regrouper([ev("Fest.fr", "Slift", { heure: "14:00" }), ev("Spectable", "Slift")]).length, 1);
+  assert.equal(regrouper([ev("Spectable", "Casse-Noisette", { heure: "15:00" }), ev("Spectable", "Casse-Noisette", { heure: "20:00" })]).length, 1);
   assert.equal(regrouper([ev("Spectable", "Luc Arbogast", { n: 1 }), ev("Spectable", "Concert de Luc Arbogast", { n: 2 })]).length, 1);
 });
 test("filtre : genre décoché, attributs", () => {
@@ -149,4 +149,15 @@ test("salles : la période devient les séances connues ailleurs", () => {
   ]);
   assert.deepEqual(g.map((x) => [x.date_debut, x.heure, x.date_fin, x.liens.length]), [["2027-01-29", "20:00", null, 2], ["2027-01-30", "18:00", null, 2]]);
   assert.notDeepEqual(g[0].ids, g[1].ids);
+});
+
+test("plusieurs séances le même jour : une seule fiche", () => {
+  const s = (heure, x = {}) => ev("Tourisme Rennes", "Lumière ! – Cie Casus Délires", { heure, lieu: "Le Grand Huit", ...x });
+  const g = regrouper([s("18:00"), s("16:00"), s("16:00", { n: 9, ville: "Brest", lieu: "Le Quartz" })]);
+  assert.deepEqual(g.filter((x) => x.ville === "Rennes").map((x) => [x.heure, x.heures, x.ids.length]), [["16:00", ["16:00", "18:00"], 2]]);
+  assert.equal(g.length, 2);
+  assert.equal(regrouper([s("18:00", { statut: "complet" }), s("16:00")]).length, 2);
+  // une séance isolée et la période qui la contient
+  const [p, ...reste] = regrouper([s("20:30"), s(null, { n: 2, date_fin: "2027-03-14" })]);
+  assert.deepEqual([p.date_fin, p.plusieurs, reste.length], ["2027-03-14", true, 0]);
 });

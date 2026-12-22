@@ -81,6 +81,8 @@ select option { color: var(--text); background: var(--bg2); }
 .liens { display: flex; flex-wrap: wrap; gap: 0 14px; padding-top: 5px; font-size: 12.5px; }
 .liens a { color: var(--muted); text-decoration: none; padding: 5px 0; }
 .liens .agenda { flex-basis: 100%; width: fit-content; display: flex; align-items: center; gap: 6px; min-height: 36px; color: var(--accent); font-weight: 700; font-size: 13.5px; }
+.liens span.agenda { flex-wrap: wrap; }
+.liens .agenda a { display: grid; place-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 18px; color: var(--accent); text-decoration: none; }
 .liens .agenda svg { width: 17px; height: 17px; }
 .liens a:hover { color: var(--text); }
 .fav { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); }

@@ -17,7 +17,7 @@ export const heureFr = (h) => (h ? h.replace(":", "h").replace(/h00$/, "h") : ""
 
 export function quand(e) {
   if (e.date_fin) return `du ${court(e.date_debut, e.date_debut.slice(0, 4) !== e.date_fin.slice(0, 4))} au ${court(e.date_fin, true)}${e.plusieurs ? ", certaines dates" : ""}`;
-  return `${jourSemaine(e.date_debut)} ${court(e.date_debut, true)}${e.heure ? ` à ${heureFr(e.heure)}` : ""}`;
+  return `${jourSemaine(e.date_debut)} ${court(e.date_debut, true)}${e.heure ? ` à ${(e.heures || [e.heure]).map(heureFr).join(" et ")}` : ""}`;
 }
 
 // La rubrique qui donne sa couleur : « festival » et « jeune public » sont des étiquettes, sauf si elles sont seules.

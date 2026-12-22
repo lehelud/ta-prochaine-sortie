@@ -43,7 +43,7 @@ function Evenement({ e, favori, nouveau, duree, onFavori, onLieu }) {
               {enCours ? "jusqu'au" : "certaines dates jusqu'au"} {court(e.date_fin, true)}
             </span>
           ) : e.heure ? (
-            <span>{heureFr(e.heure)}</span>
+            <span>{(e.heures || [e.heure]).map(heureFr).join(" · ")}</span>
           ) : null}
           {prix ? <span className={prix === "Gratuit" ? "gratuit" : ""}>{prix}</span> : null}
           {nouveau ? <span className="nouveau">Nouveau</span> : null}
@@ -64,11 +64,20 @@ function Evenement({ e, favori, nouveau, duree, onFavori, onLieu }) {
           {e.festival ? <span style={{ "--c": COULEUR.festival }}>{cap(e.festival.toLowerCase())}</span> : null}
         </p>
         <p className="liens">
-          {e.statut !== "annule" ? (
+          {e.statut === "annule" ? null : e.heures && !e.date_fin ? (
+            <span className="agenda">
+              {Ico.agenda} Agenda :
+              {e.heures.map((h) => (
+                <a key={h} href={lienAgenda({ ...e, heure: h }, jourParis(), duree)} target="_blank" rel="noreferrer" aria-label={`Ajouter la séance de ${heureFr(h)} à l'agenda`}>
+                  {heureFr(h)}
+                </a>
+              ))}
+            </span>
+          ) : (
             <a className="agenda" href={lienAgenda(e, jourParis(), duree)} target="_blank" rel="noreferrer">
               {Ico.agenda} Ajouter à l&apos;agenda
             </a>
-          ) : null}
+          )}
           {e.liens.map(([s, u]) => (
             <a key={s} href={u} target="_blank" rel="noreferrer">
               {s} ↗
