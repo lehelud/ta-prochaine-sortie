@@ -9,8 +9,7 @@ from commun import Site, json_ld, lire_dates, textes
 
 # (site, pages à montrer) ; sans page, on suit les liens de l'accueil
 CIBLES: dict[str, list[str]] = {
-    "https://www.legrandlogis.net": [],
-    "https://legrandlogis.net": [],
+    "https://legrandlogis-bruz.fr": ["/", "/agenda/", "/programmation/"],
 }
 MOTS = re.compile(r"agenda|programm|calendrier|saison|evenement|event|spectacle|concert", re.I)
 
