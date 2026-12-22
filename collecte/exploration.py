@@ -8,9 +8,9 @@ from urllib.parse import urljoin, urlsplit
 from commun import Site, json_ld, lire_dates, textes
 
 # (site, pages à montrer) ; sans page, on suit les liens de l'accueil
-CIBLES = {
-    "https://www.lestrans.com": ["/saison-ubu/agenda_ubu/", "/agenda-ubu/disconnect/"],
-    "https://antipode-rennes.fr": ["/agenda/altin-gun-2027", "/agenda/exilience-une-exposition-du-collectif-3mm"],
+CIBLES: dict[str, list[str]] = {
+    "https://www.legrandlogis.net": [],
+    "https://legrandlogis.net": [],
 }
 MOTS = re.compile(r"agenda|programm|calendrier|saison|evenement|event|spectacle|concert", re.I)
 

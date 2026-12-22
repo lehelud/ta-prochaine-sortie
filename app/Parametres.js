@@ -42,7 +42,8 @@ export default function Parametres({ reglages, setReglages, sources, updatedAt, 
   const [confirme, setConfirme] = useState(false);
   const maj = (x) => setReglages((r) => ({ ...r, ...x }));
   const basculerDep = (d) => maj({ deps: reglages.deps.includes(d) ? reglages.deps.filter((x) => x !== d) : [...reglages.deps, d] });
-  const etats = SOURCES.map((s) => ({ ...s, suivi: sources?.[s.nom], ...etatSource(s, sources?.[s.nom]) }));
+  // de la source qui apporte le plus de sorties à celle qui en apporte le moins
+  const etats = SOURCES.map((s) => ({ ...s, suivi: sources?.[s.nom], ...etatSource(s, sources?.[s.nom]) })).sort((a, b) => (b.suivi?.total || 0) - (a.suivi?.total || 0));
   const actives = etats.filter((e) => e.niveau !== "inactif");
   const enPanne = actives.filter((e) => e.niveau !== "ok").length;
 
