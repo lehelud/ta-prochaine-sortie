@@ -1,4 +1,4 @@
-"""Agendas officiels des salles de Rennes : Le Liberté / L'Étage, Antipode, TNB, Opéra, Ubu."""
+"""Agendas officiels des grandes salles de Rennes : Le Liberté / L'Étage, Antipode, TNB, Opéra, Ubu."""
 
 from __future__ import annotations
 
