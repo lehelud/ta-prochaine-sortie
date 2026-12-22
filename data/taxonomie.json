@@ -161,6 +161,8 @@
     "atelier / stage": { "r": ["atelier"] },
     "stages, ateliers et initiations": { "r": ["atelier"] },
     "workshop": { "r": ["atelier"] },
+    "theatre musical": { "r": ["spectacle", "musique"] },
+    "evenement": { "neutre": true },
     "atelier": { "r": ["atelier"] },
     "rencontre": { "r": ["conference"] },
     "rencontres": { "r": ["conference"] },

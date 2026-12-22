@@ -144,9 +144,12 @@ def liberte_liste(doc: HTMLParser) -> list[Event]:
     return evs
 
 
+STYLES = r"Concert|Danse|Festival|Grand spectacle|Humour|Jeune Public|Théâtre"
+
+
 def liberte_detail(doc: HTMLParser) -> dict:
     prix = lire_prix(" ".join(propre(p.text(separator=" ")) for p in doc.css(".tarif .price")))
-    return {"cat": txt(doc, ".titre .cat"), "prix": prix}
+    return {"cat": " | ".join(re.findall(STYLES, txt(doc, ".titre .cat"))), "prix": prix}
 
 
 def liberte(etat: dict) -> tuple[list[Event], dict]:
@@ -239,7 +242,9 @@ def tnb_liste(doc: HTMLParser) -> list[Event]:
 
 
 def tnb(etat: dict) -> tuple[list[Event], dict]:
-    evs = tnb_liste(Site("https://www.t-n-b.fr").page("/programmation?subsections=spectacles"))
+    site = Site("https://www.t-n-b.fr")
+    evs = pages(site, lambda n: "/programmation?subsections=spectacles" + (f"&page={n}" if n > 1 else ""), tnb_liste, 1, 10)
+    log.info("TNB : %d page(s) lues", site.pages)
     return situer(evs, etat), {}
 
 
@@ -301,7 +306,7 @@ def opera(etat: dict) -> tuple[list[Event], dict]:
 # L'agenda vient du site des Trans Musicales, qui gère la salle : ubu-rennes.com affiche des pages piratées (déc. 2026).
 
 RE_UBU = re.compile(r"lestrans\.com/agenda-ubu/[a-z0-9%-]+/?$", re.I)
-LIEUX_UBU = {"ubu": UBU, "antipode": ANTIPODE, "tnb": TNB, "liberte": LIBERTE, "opera": OPERA}
+LIEUX_UBU = {"ubu": UBU, "antipode": ANTIPODE, "tnb": TNB, "theatre national": TNB, "liberte": LIBERTE, "opera": OPERA}
 
 
 def ubu_liste(doc: HTMLParser) -> list[tuple[str, str]]:
@@ -309,7 +314,7 @@ def ubu_liste(doc: HTMLParser) -> list[tuple[str, str]]:
     sortie = []
     for url, bloc in cartes(doc, RE_UBU, "https://www.lestrans.com"):
         t = [x for x in textes(bloc) if x != "Tickets"]
-        i = next((k for k, x in enumerate(t) if re.search(r"present(e|ent)$", sans_accents(x))), None)
+        i = next((k for k, x in enumerate(t) if re.search(r"\bpresent(e|ent)\b", sans_accents(x))), None)
         if i is None:
             i = next((k for k, x in enumerate(t) if re.match(r"\d{1,2}H", x)), None)
         if i is not None and i + 1 < len(t):
