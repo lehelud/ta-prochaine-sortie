@@ -56,7 +56,7 @@ def relever(nom: str, etat: dict) -> tuple[str, list[Event], dict, str | None]:
     log.info("%s : %d événements en %d s", nom, len(evs), time.monotonic() - debut)
     if not evs and not infos.get("ignoree"):
         return nom, [], infos, "0 événement lu (structure du site modifiée ?)"
-    return nom, evs, infos, None
+    return nom, evs, infos, infos.get("erreur")
 
 
 def jeton() -> str:

@@ -31,6 +31,9 @@ function Billetterie({ b }) {
           Annonce ↗
         </a>
       ) : null}
+      <a href="https://ticketix.fr/event/?club=stade-rennais" target="_blank" rel="noreferrer">
+        Vérifier si la vente est ouverte (Ticketix) ↗
+      </a>
     </p>
   );
 }

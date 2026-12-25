@@ -197,19 +197,23 @@ def collecter(etat: dict) -> tuple[list[Event], dict]:
     lus: list[str] = etat.setdefault("lus", [])
     annonces: list[Article] = []
 
-    site = Site(SRO)
-    for a in lire_flux(site.texte(FLUX)):
-        if a.url in lus or not BILLET.search(sans_accents(f"{a.titre} {a.texte}")):
-            continue
-        court = adversaire(a.titre)
-        dates: dict = {}
-        if court in prevus:
-            dates = dates_vente(f"{a.titre}. {texte_article(site.page(a.url)) or a.texte}", a.jour, prevus[court].date_debut)
-            connus[court] = {**connus.get(court, {}), **dates, **({"source": a.url} if dates else {})}
-        lus.append(a.url)
-        # une date trouvée a sa propre alerte ; sinon on signale l'article s'il parle de billets dès le titre
-        if not dates and BILLET.search(sans_accents(a.titre)) and (auj - a.jour).days <= FRAIS_JOURS:
-            annonces.append(a)
+    erreur = None
+    try:
+        site = Site(SRO)
+        for a in lire_flux(site.texte(FLUX)):
+            if a.url in lus or not BILLET.search(sans_accents(f"{a.titre} {a.texte}")):
+                continue
+            court = adversaire(a.titre)
+            dates: dict = {}
+            if court in prevus:
+                dates = dates_vente(f"{a.titre}. {texte_article(site.page(a.url)) or a.texte}", a.jour, prevus[court].date_debut)
+                connus[court] = {**connus.get(court, {}), **dates, **({"source": a.url} if dates else {})}
+            lus.append(a.url)
+            # une date trouvée a sa propre alerte ; sinon on signale l'article s'il parle de billets dès le titre
+            if not dates and BILLET.search(sans_accents(a.titre)) and (auj - a.jour).days <= FRAIS_JOURS:
+                annonces.append(a)
+    except Exception as exc:  # le calendrier reste affiché, la panne est signalée dans Paramètres
+        erreur = f"annonces de billetterie non lues : {str(exc).splitlines()[0][:150] if str(exc) else type(exc).__name__}"
     try:
         for a in lire_flux(Site(FORUM).texte(FLUX_FORUM)):
             if a.url not in lus and (auj - a.jour).days <= FRAIS_JOURS and FORUM_OUVERT.search(sans_accents(a.texte)):
@@ -231,4 +235,4 @@ def collecter(etat: dict) -> tuple[list[Event], dict]:
         if etat["stade"]:
             e.lat, e.lon = etat["stade"]
             e.precis = True
-    return list(prevus.values()), {"annonces": [{k: str(v) for k, v in asdict(a).items() if k != "texte"} for a in annonces]}
+    return list(prevus.values()), {"annonces": [{k: str(v) for k, v in asdict(a).items() if k != "texte"} for a in annonces], "erreur": erreur}

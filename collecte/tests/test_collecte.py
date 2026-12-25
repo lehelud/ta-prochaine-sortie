@@ -259,3 +259,16 @@ def test_srfc_collecte(monkeypatch):
     assert [a["titre"] for a in infos["annonces"]] == ["Brest - Stade rennais : billetterie visiteurs"]
     evs, infos = stade_rennais.collecter(etat)  # au passage suivant : date gardée, rien de réannoncé
     assert evs[0].billetterie["vente"] == "2027-01-14" and not infos["annonces"]
+
+
+def test_srfc_annonces_en_panne(monkeypatch):
+    def panne(*_):
+        raise stade_rennais.httpx.ConnectError("site en panne")
+
+    monkeypatch.setattr(stade_rennais, "aujourdhui", lambda: date(2027, 1, 5))
+    monkeypatch.setattr(stade_rennais, "position", lambda _: None)
+    monkeypatch.setattr(stade_rennais, "Site", panne)
+    cal = {"matches": [{"date": "2027-02-06", "team1": "Stade Rennais FC 1901", "team2": "Olympique Lyonnais"}]}
+    monkeypatch.setattr(stade_rennais.httpx, "get", lambda *_, **__: httpx.Response(200, json=cal, request=httpx.Request("GET", "https://x.fr")))
+    evs, infos = stade_rennais.collecter({})
+    assert len(evs) == 1 and "site en panne" in infos["erreur"]
