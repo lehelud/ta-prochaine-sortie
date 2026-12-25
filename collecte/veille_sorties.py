@@ -24,10 +24,18 @@ import httpx
 
 import genres
 from commun import USER_AGENT, Event, Interdit, aujourdhui, log
-from sources import festfr, infoconcert, openagenda, spectable, tourisme_bretagne, tourisme_rennes
+from sources import (
+    cinemas_independants,
+    festfr,
+    infoconcert,
+    openagenda,
+    spectable,
+    tourisme_bretagne,
+    tourisme_rennes,
+)
 from sources.salles_rennes import SALLES
 
-MODULES: list[Any] = [infoconcert, *SALLES, tourisme_rennes, tourisme_bretagne, spectable, festfr, openagenda]
+MODULES: list[Any] = [infoconcert, *SALLES, tourisme_rennes, tourisme_bretagne, spectable, festfr, openagenda, cinemas_independants]
 SOURCES = {m.NOM: m for m in MODULES}
 # Ces deux sites répondent « 403 » au robot : on respecte ce refus. À réactiver si un accès est accordé.
 REFUSENT = {"Infoconcert", "Spectable"}

@@ -1,11 +1,20 @@
 from datetime import date
 
+import httpx
 import pytest
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 import genres
 from commun import Robots, joli, lire_dates, lire_heure, lire_prix, lire_statut
-from sources import festfr, infoconcert, salles_rennes, spectable, tourisme_bretagne, tourisme_rennes
+from sources import (
+    cinemas_independants,
+    festfr,
+    infoconcert,
+    salles_rennes,
+    spectable,
+    tourisme_bretagne,
+    tourisme_rennes,
+)
 
 AUJ = date(2026, 12, 21)
 
@@ -174,3 +183,34 @@ def test_grand_logis(monkeypatch):
     a, b = salles_rennes.logis_liste(doc)
     assert (a.titre, a.date_debut, a.heure, a.categorie_source, a.ville) == ("Ala.ni", "2027-01-08", "20:30", "Jazz", "Bruz")
     assert (b.date_debut, b.date_fin, b.categorie_source) == ("2027-01-23", "2027-01-30", "Concert")
+
+
+def _seance(**x):
+    return {"film.title": "LE GARÇON ET LE HÉRON", "show.start": "2999-01-08T19:30:00Z", "cine.id": "7", "cine.nom": "Ciné Test", "cine.adresse": "1 rue du Test", "cine.cp": "35000", "cine.ville": "Rennes", "show.url": "https://ex.fr/s/1", **x}
+
+
+def test_cinemas_convertir():
+    e = cinemas_independants.convertir(_seance())
+    assert (e.titre, e.lieu, e.ville, e.departement, e.date_debut, e.heure, e.url) == ("Le Garçon et le Héron", "Ciné Test", "Rennes", "35", "2999-01-08", "20:30", "https://ex.fr/s/1")
+    assert cinemas_independants.convertir(_seance(**{"show.start": "2999-07-08T20:30:00"})).heure == "20:30"  # sans fuseau : déjà locale
+    assert cinemas_independants.convertir(_seance(**{"show.url": "javascript:x"})).url == cinemas_independants.FICHE
+    for x in ({"cine.cp": "75005"}, {"cine.cp": 3500}, {"show.start": "2020-01-01T20:00:00Z"}, {"show.start": "bientôt"}, {"film.title": None}):
+        assert cinemas_independants.convertir(_seance(**x)) is None
+
+
+def test_cinemas_collecter(monkeypatch):
+    monkeypatch.setattr(cinemas_independants.time, "sleep", lambda _: None)
+    appels = []
+    monkeypatch.setattr(cinemas_independants, "position", lambda a: appels.append(a) or (48.1, -1.6))
+
+    def api(req):
+        if "after" in req.url.params:
+            return httpx.Response(200, json={"results": [_seance(**{"show.start": "2999-01-09T19:30:00Z"})]})
+        return httpx.Response(200, json={"next": f"{cinemas_independants.API}?after=1", "results": [_seance(), _seance(), _seance(**{"cine.cp": "75005"})]})
+
+    etat = {}
+    evs, _ = cinemas_independants.collecter(etat, httpx.MockTransport(api))
+    assert [e.date_debut for e in evs] == ["2999-01-08", "2999-01-09"]
+    assert appels == ["1 rue du Test 35000 Rennes"] and all(e.precis for e in evs)
+    with pytest.raises(RuntimeError, match="champs absents : showstart"):
+        cinemas_independants.collecter({}, httpx.MockTransport(lambda _: httpx.Response(200, json={"results": [{"filmtitle": "A", "cinenom": "B", "cinecp": "35000"}]})))

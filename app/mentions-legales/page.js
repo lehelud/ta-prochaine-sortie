@@ -17,7 +17,7 @@ export default function MentionsLegales() {
         ← Retour aux sorties
       </a>
       <h1>Mentions légales</h1>
-      <p className="maj">Dernière mise à jour : 22 décembre 2026</p>
+      <p className="maj">Dernière mise à jour : 25 décembre 2026</p>
 
       <h2>Éditeur</h2>
       <p>
@@ -34,6 +34,10 @@ export default function MentionsLegales() {
       <ul>
         <li>
           <Lien href="https://www.data.gouv.fr/datasets/5b598be088ee387c0c353714/">DATAtourisme</Lien> (ADN Tourisme et offices de tourisme), sous Licence Ouverte 2.0, export mis à jour chaque jour.
+        </li>
+        <li>
+          <Lien href="https://www.data.gouv.fr/datasets/programmation-des-cinemas-independants/">Programmation des cinémas indépendants</Lien> (Syndicat des Cinémas d&apos;Art, de Répertoire et d&apos;Essai), sous
+          Licence Ouverte 2.0, mise à jour chaque jour.
         </li>
         <li>
           Agendas publics des salles : <Lien href="https://leliberte.fr/spectacles/">Le Liberté et L&apos;Étage</Lien>, <Lien href="https://antipode-rennes.fr/agenda">Antipode</Lien>,{" "}

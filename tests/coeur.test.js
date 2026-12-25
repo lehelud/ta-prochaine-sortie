@@ -161,3 +161,20 @@ test("plusieurs séances le même jour : une seule fiche", () => {
   const [p, ...reste] = regrouper([s("20:30"), s(null, { n: 2, date_fin: "2027-03-14" })]);
   assert.deepEqual([p.date_fin, p.plusieurs, reste.length], ["2027-03-14", true, 0]);
 });
+
+test("séances de cinéma : rubrique à part, masquée par défaut, sans alerte", () => {
+  const c = (titre, heure, x = {}) => ev("Cinémas indépendants", titre, { heure, categorie_source: "Séance de cinéma", lieu: "Ciné A", n: x.lieu, ...x });
+  const g = regrouper([
+    c("Le Concert", "18:00"),
+    c("Le Concert", "20:30"),
+    c("Le Concert", "20:30", { lieu: "Ciné B" }),
+    c("Dune", "20:30"),
+    c("Dune, première partie", "20:30"),
+    ev("TNB", "Le Concert", { categorie_source: "Théâtre", lieu: null }),
+  ]);
+  const s = g.filter((x) => x.rubriques.includes("seance"));
+  assert.deepEqual(s.map((x) => [x.titre, x.lieu, x.heures || x.heure]).sort(), [["Dune, première partie", "Ciné A", "20:30"], ["Dune", "Ciné A", "20:30"], ["Le Concert", "Ciné A", ["18:00", "20:30"]], ["Le Concert", "Ciné B", "20:30"]]);
+  assert.equal(g.length, 5);
+  assert.ok(s.every((x) => !correspond(x, null) && !correspond(x, { r: ["cinema", "musique"], s: ["rock"] }) && correspond(x, { r: ["seance"], s: [] })));
+  assert.equal(messageNouveaux(s, { filtre: { r: ["seance"], s: [] } }).length, 0);
+});

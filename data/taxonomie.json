@@ -15,6 +15,7 @@
     { "code": "jeune-public", "label": "Jeune public", "couleur": "#2fd9d0" },
     { "code": "fete", "label": "Fêtes & traditions", "couleur": "#e0a526" },
     { "code": "atelier", "label": "Ateliers & stages", "couleur": "#8a9bb3" },
+    { "code": "seance", "label": "Séances de cinéma", "couleur": "#5fd08a" },
     { "code": "autre", "label": "Autres sorties", "couleur": "#6b7c95" }
   ],
   "sous_rubriques": [
@@ -136,6 +137,7 @@
     "expositions, visites et decouvertes": { "neutre": true, "defaut": ["expo"] },
     "festival": { "r": ["festival"] },
     "festivals": { "r": ["festival"] },
+    "seance de cinema": { "r": ["seance"] },
     "cinema": { "r": ["cinema"] },
     "cinemas": { "r": ["cinema"] },
     "screeningevent": { "r": ["cinema"] },
