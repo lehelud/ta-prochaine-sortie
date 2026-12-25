@@ -411,7 +411,11 @@ def emc2_liste(doc: HTMLParser) -> list[Event]:
 
 
 def emc2(etat: dict) -> tuple[list[Event], dict]:
-    return situer(emc2_liste(Site("https://www.lemc2.com").page("/agenda/")), etat), {}
+    doc = Site("https://www.lemc2.com").page("/agenda/")
+    evs = emc2_liste(doc)
+    if not evs:  # dit ce qui a été reçu : page d'attente du site, ou structure modifiée
+        raise RuntimeError(f"aucune carte lue ; page « {txt(doc, 'title')} », {len(doc.html or '')} caractères, {len(doc.css('a.related-card'))} cartes, textes {textes(doc.body)[:12] if doc.body else []}")
+    return situer(evs, etat), {}
 
 
 def sans_doublon(lire: Callable[[dict], tuple[list[Event], dict]]) -> Callable[[dict], tuple[list[Event], dict]]:

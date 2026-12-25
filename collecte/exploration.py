@@ -6,6 +6,7 @@ from collections import Counter
 from urllib.parse import urljoin, urlsplit
 
 from commun import Site, json_ld, lire_dates, textes
+from sources.salles_rennes import SALLES
 
 # (site, pages à montrer) ; sans page, on suit les liens de l'accueil
 CIBLES: dict[str, list[str]] = {
@@ -47,7 +48,19 @@ def explorer(base: str) -> None:
         print("HTML", zone[max(0, (m.start() if m else 0) - 700) :][:2600])
 
 
+def essayer(nom: str) -> None:
+    """Passe le vrai lecteur d'une salle, sans rien envoyer."""
+    evs, _ = next(s for s in SALLES if s.NOM == nom).collecter({})
+    print("\nLECTEUR", nom, len(evs), "événements ;", Counter(e.statut for e in evs), Counter(e.categorie_source for e in evs))
+    for e in evs:
+        print("EV", e.date_debut, e.heure, e.titre, "|", e.categorie_source, "|", e.statut, "|", e.precis)
+
+
 if __name__ == "__main__":
+    try:
+        essayer("L'EMC2")
+    except Exception as exc:
+        print("LECTEUR ÉCHEC", type(exc).__name__, exc)
     for b in sys.argv[1:] or CIBLES:
         try:
             explorer(b)
