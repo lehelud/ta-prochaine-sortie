@@ -1,4 +1,4 @@
-"""Agendas officiels des grandes salles de Rennes et alentours : Le Liberté / L'Étage, Antipode, TNB, Opéra, Ubu, Grand Logis (Bruz)."""
+"""Agendas officiels des grandes salles de Rennes et alentours : Le Liberté / L'Étage, Antipode, TNB, Opéra, Ubu, Grand Logis (Bruz), L'EMC2 (Saint-Grégoire)."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from commun import (
     textes,
 )
 
-LIBERTE, ANTIPODE, TNB, OPERA, UBU, LOGIS = "Le Liberté", "Antipode", "TNB", "Opéra de Rennes", "Ubu", "Le Grand Logis"
+LIBERTE, ANTIPODE, TNB, OPERA, UBU, LOGIS, EMC2 = "Le Liberté", "Antipode", "TNB", "Opéra de Rennes", "Ubu", "Le Grand Logis", "L'EMC2"
 ADRESSES = {
     LIBERTE: "1 esplanade du Général de Gaulle 35000 Rennes",
     ANTIPODE: "75 avenue Jules Maniez 35000 Rennes",
@@ -40,6 +40,7 @@ ADRESSES = {
     OPERA: "place de la Mairie 35000 Rennes",
     UBU: "1 rue Saint-Hélier 35000 Rennes",
     LOGIS: "10 avenue du Général de Gaulle 35170 Bruz",
+    EMC2: "rue Simone Veil 35760 Saint-Grégoire",
 }
 MAX_DATES = 12  # au-delà, une seule fiche
 
@@ -380,6 +381,39 @@ def logis(etat: dict) -> tuple[list[Event], dict]:
     return situer(logis_liste(Site("https://legrandlogis-bruz.fr").page("/programmation/")), etat), {}
 
 
+# ------------------------------------------------------------- L'EMC2 (Saint-Grégoire)
+
+EMC2_LIEN = re.compile(r"lemc2\.com/agenda/[^/?#]+/?$")
+EMC2_GENRES = {"jeunesse": "Spectacle | Jeune public", "mentalisme": "Spectacle", "magieillusion": "Spectacle", "comediemusicale": "Comédie musicale"}
+
+
+def emc2_liste(doc: HTMLParser) -> list[Event]:
+    """Une carte = un lien « [Événement complet] genre TITRE date - heure » ; un report est un second lien posé à côté."""
+    evs = []
+    for a in doc.css("a[href]"):
+        url, h = lien(a, "https://www.lemc2.com"), a.css_first("h1, h2, h3, h4")
+        titre = propre(h.text(separator=" ")) if h else ""
+        if not titre or not EMC2_LIEN.search(url):
+            continue
+        avant, _, apres = " ".join(textes(a)).partition(titre)
+        dates = lire_dates(apres)
+        if not dates:
+            continue
+        # la mention « complet » peut être un texte, une image ou un attribut
+        alts = " ".join((x.attributes.get(k) or "") for x in [a, *a.css("[alt], [aria-label], [title]")] for k in ("alt", "aria-label", "title"))
+        mention = lire_statut(f"{avant} {alts.replace(titre, ' ')}")
+        voisins = a.parent.css("a[href]") if a.parent else []
+        if sum(bool(x.css_first("h1, h2, h3, h4")) for x in voisins) == 1 and any("report" in sans_accents(x.text()) for x in voisins if not x.css_first("h1, h2, h3, h4")):
+            mention = "reporte"
+        genre = propre(re.sub(r"[ée]v[ée]nement\s+(complet|annul[ée]+|report[ée]+)", " ", avant, flags=re.I))
+        evs.append(evenement(EMC2, url, titre, dates, ville="Saint-Grégoire", heure=heure_utile(apres), categorie_source=EMC2_GENRES.get(canon(genre), genre) or "Spectacle", statut=mention))
+    return evs
+
+
+def emc2(etat: dict) -> tuple[list[Event], dict]:
+    return situer(emc2_liste(Site("https://www.lemc2.com").page("/agenda/")), etat), {}
+
+
 def sans_doublon(lire: Callable[[dict], tuple[list[Event], dict]]) -> Callable[[dict], tuple[list[Event], dict]]:
     """Deux séances le même jour gardent deux clés ; une même fiche lue deux fois n'en garde qu'une."""
 
@@ -396,4 +430,4 @@ def sans_doublon(lire: Callable[[dict], tuple[list[Event], dict]]) -> Callable[[
     return f
 
 
-SALLES = [Salle(n, sans_doublon(f)) for n, f in ((LIBERTE, liberte), (ANTIPODE, antipode), (TNB, tnb), (OPERA, opera), (UBU, ubu), (LOGIS, logis))]
+SALLES = [Salle(n, sans_doublon(f)) for n, f in ((LIBERTE, liberte), (ANTIPODE, antipode), (TNB, tnb), (OPERA, opera), (UBU, ubu), (LOGIS, logis), (EMC2, emc2))]

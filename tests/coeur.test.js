@@ -161,3 +161,18 @@ test("plusieurs séances le même jour : une seule fiche", () => {
   const [p, ...reste] = regrouper([s("20:30"), s(null, { n: 2, date_fin: "2027-03-14" })]);
   assert.deepEqual([p.date_fin, p.plusieurs, reste.length], ["2027-03-14", true, 0]);
 });
+
+test("L'EMC2 : la salle complète et corrige les agendas généralistes", () => {
+  const s = (titre, date_debut, heure, x = {}) => ev("L'EMC2", titre, { date_debut, heure, ville: "Saint-Grégoire", lieu: "L'EMC2", categorie_source: "Humour", n: date_debut, ...x });
+  const f = (source, titre, date_debut, heure, x = {}) => ev(source, titre, { date_debut, heure, ville: "Saint-Grégoire", lieu: null, categorie_source: "Spectacles et théâtre", ...x });
+  const g = regrouper([
+    s("Louis Cattelat", "2027-02-13", "20:00"),
+    s("Tutu", "2027-03-19", "20:30", { categorie_source: "Danse" }),
+    f("Fest.fr", "Tutu - Chicos Mambo - Tournée", "2027-03-19", "20:30"),
+    s("Chantons les Comedies", "2027-02-06", "20:30", { categorie_source: "Concert" }),
+    s("Chantons les Comedies", "2027-02-07", "15:00", { categorie_source: "Concert" }),
+    f("Tourisme Rennes", "Chantons les comédies", "2027-02-06", null, { date_fin: "2027-02-07" }),
+  ]);
+  assert.deepEqual(g.map((x) => [x.titre, x.date_debut, x.heure, x.date_fin, x.liens.length]), [["Chantons les Comedies", "2027-02-06", "20:30", null, 2], ["Chantons les Comedies", "2027-02-07", "15:00", null, 1], ["Louis Cattelat", "2027-02-13", "20:00", null, 1], ["Tutu", "2027-03-19", "20:30", null, 2]]);
+  assert.deepEqual(g[2].rubriques, ["humour"]);
+});

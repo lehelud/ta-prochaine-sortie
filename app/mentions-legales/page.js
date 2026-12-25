@@ -17,7 +17,7 @@ export default function MentionsLegales() {
         ← Retour aux sorties
       </a>
       <h1>Mentions légales</h1>
-      <p className="maj">Dernière mise à jour : 22 décembre 2026</p>
+      <p className="maj">Dernière mise à jour : 25 décembre 2026</p>
 
       <h2>Éditeur</h2>
       <p>
@@ -38,7 +38,7 @@ export default function MentionsLegales() {
         <li>
           Agendas publics des salles : <Lien href="https://leliberte.fr/spectacles/">Le Liberté et L&apos;Étage</Lien>, <Lien href="https://antipode-rennes.fr/agenda">Antipode</Lien>,{" "}
           <Lien href="https://www.t-n-b.fr/programmation">Théâtre national de Bretagne</Lien>, <Lien href="https://www.opera-rennes.fr/fr/programmation">Opéra de Rennes</Lien>,{" "}
-          <Lien href="https://legrandlogis-bruz.fr/programmation/">Le Grand Logis à Bruz</Lien> et{" "}
+          <Lien href="https://legrandlogis-bruz.fr/programmation/">Le Grand Logis à Bruz</Lien>, <Lien href="https://www.lemc2.com/agenda/">L&apos;EMC2 à Saint-Grégoire</Lien> et{" "}
           <Lien href="https://www.lestrans.com/saison-ubu/agenda_ubu/">Ubu (Trans Musicales)</Lien>.
         </li>
         <li>

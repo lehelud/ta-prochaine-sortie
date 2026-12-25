@@ -174,3 +174,21 @@ def test_grand_logis(monkeypatch):
     a, b = salles_rennes.logis_liste(doc)
     assert (a.titre, a.date_debut, a.heure, a.categorie_source, a.ville) == ("Ala.ni", "2027-01-08", "20:30", "Jazz", "Bruz")
     assert (b.date_debut, b.date_fin, b.categorie_source) == ("2027-01-23", "2027-01-30", "Concert")
+
+
+def test_emc2():
+    def carte(slug, titre, quand, genre="Humour", complet=""):
+        return f'<a href="https://www.lemc2.com/agenda/{slug}/">{complet}<div><span>{genre}</span><h3>{titre}</h3><div>{quand}</div></div></a>'
+
+    doc = HTMLParser(
+        '<nav><a href="https://www.lemc2.com/agenda/">Agenda</a></nav><div>'
+        + carte("louis-cattelat", "LOUIS CATTELAT", "Samedi 13 février 2027 - 20h00")
+        + carte("vdb", "THOMAS VDB", "Mercredi 21 avril 2027 - 20h30", complet="<div>Événement complet</div>")
+        + carte("vdb-2", "THOMAS VDB", "Jeudi 22 avril 2027 - 20h30", complet='<img alt="Événement complet">')
+        + carte("loup", "LE LOUP", "Samedi 10 avril 2027 - 15h00", "Jeunesse")
+        + "<div>" + carte("gallo-4", "VERONIQUE GALLO", "Samedi 29 mai 2027 - 20h00") + '<a href="https://www.lemc2.com/agenda/gallo-3/">Événement reporté au 16/10/2027</a></div></div>'
+    )
+    a, b, c, d, e = salles_rennes.emc2_liste(doc)
+    assert (a.titre, a.date_debut, a.heure, a.lieu, a.ville, a.categorie_source, a.statut) == ("Louis Cattelat", "2027-02-13", "20:00", "L'EMC2", "Saint-Grégoire", "Humour", "inconnu")
+    assert (b.statut, b.categorie_source, c.statut, d.categorie_source) == ("complet", "Humour", "complet", "Spectacle | Jeune public")
+    assert (e.date_debut, e.statut) == ("2027-05-29", "reporte")
