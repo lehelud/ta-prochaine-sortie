@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lienAgenda } from "../lib/agenda.js";
-import { messageNouveaux, messagesStatut, messagesVeille } from "../lib/alertes.js";
+import { messageNouveaux, messagesBilletterie, messagesStatut, messagesVeille } from "../lib/alertes.js";
 import { convertir } from "../lib/datatourisme.js";
 import { correspond } from "../lib/filtre.js";
 import { regrouper } from "../lib/fusion.js";
 import { etatSource } from "../lib/sources.js";
-import { integrer, noterEtats } from "../lib/releve.js";
+import { integrer, nettoyerAnnonces, noterEtats } from "../lib/releve.js";
 import { classer } from "../lib/taxonomie.js";
 
 const cl = (titre, categorie_source, x = {}) => classer({ titre, categorie_source, ...x });
@@ -175,4 +175,25 @@ test("L'EMC2 : la salle complète et corrige les agendas généralistes", () => 
   ]);
   assert.deepEqual(g.map((x) => [x.titre, x.date_debut, x.heure, x.date_fin, x.liens.length]), [["Chantons les Comedies", "2027-02-06", "20:30", null, 2], ["Chantons les Comedies", "2027-02-07", "15:00", null, 1], ["Louis Cattelat", "2027-02-13", "20:00", null, 1], ["Tutu", "2027-03-19", "20:30", null, 2]]);
   assert.deepEqual(g[2].rubriques, ["humour"]);
+});
+
+test("Stade Rennais : rubrique à part et alertes de billetterie", () => {
+  const etat = { sources: {} };
+  const m = { ...ev("Stade Rennais", "Stade Rennais - Lyon", { date_debut: "2027-02-06", heure: null, categorie_source: "Stade Rennais", a_confirmer: true, billetterie: { vente: "2027-01-14", vente_heure: "14:00", pmr: "n'importe quoi" } }), key: "l" };
+  integrer(etat, { source: "Stade Rennais", evenements: [m] }, "2027-01-05T06:00:00.000Z");
+  integrer(etat, { source: "Stade Rennais", evenements: [{ ...m, billetterie: { pmr: "2027-01-12" } }] }, "2027-01-05T12:00:00.000Z");
+  const [f] = regrouper(Object.values(etat.sources["Stade Rennais"].evenements));
+  assert.deepEqual([f.rubriques, f.a_confirmer, f.billetterie], [["srfc"], true, { vente: "2027-01-14", vente_heure: "14:00", pmr: "2027-01-12" }]);
+  assert.equal(correspond(f, null), false);
+  assert.equal(messageNouveaux([f], { filtre: { r: ["srfc"], s: [] } }).length, 0);
+  const corps = (auj, h, a = []) => messagesBilletterie([f], a, { srfc: true }, auj, h).map((x) => `${x.message.title} | ${x.message.body}`);
+  assert.deepEqual(messagesBilletterie([f], [], {}, "2027-01-05", 10), []);
+  assert.deepEqual(corps("2027-01-05", 10), ["Billetterie : Stade Rennais - Lyon | Ouverture le jeu. 14 janv. à 14h", "Places PMR : Stade Rennais - Lyon | Ouverture le mar. 12 janv."]);
+  assert.deepEqual(corps("2027-01-13", 17), ["Billetterie : Stade Rennais - Lyon | Ouverture demain à 14h"]);
+  assert.deepEqual(corps("2027-01-14", 9), ["Billetterie : Stade Rennais - Lyon | Ouverture aujourd'hui à 14h"]);
+  assert.deepEqual(corps("2027-01-14", 6), []);
+  assert.deepEqual(corps("2027-01-15", 9), []);
+  const cles = messagesBilletterie([f], [], { srfc: true }, "2027-01-05", 10).map((x) => x.cle);
+  assert.deepEqual(cles, messagesBilletterie([f], [], { srfc: true }, "2027-01-06", 10).map((x) => x.cle)); // jamais renvoyée deux fois
+  assert.deepEqual(nettoyerAnnonces([{ titre: "A", url: "https://pirate.fr/", jour: "2027-01-05" }, { titre: "B", url: "https://www.stade-rennais-online.com/b.html", jour: "2027-01-05" }]).map((a) => a.titre), ["B"]);
 });

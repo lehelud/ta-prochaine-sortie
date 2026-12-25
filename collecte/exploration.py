@@ -50,7 +50,7 @@ def explorer(base: str) -> None:
 
 def essayer(nom: str) -> None:
     """Passe le vrai lecteur d'une salle, sans rien envoyer."""
-    evs, _ = next(s for s in SALLES if s.NOM == nom).collecter({})
+    evs, _ = next(s for s in SALLES if nom == s.NOM).collecter({})
     print("\nLECTEUR", nom, len(evs), "événements ;", Counter(e.statut for e in evs), Counter(e.categorie_source for e in evs))
     for e in evs:
         print("EV", e.date_debut, e.heure, e.titre, "|", e.categorie_source, "|", e.statut, "|", e.precis)

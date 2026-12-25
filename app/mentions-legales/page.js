@@ -46,6 +46,10 @@ export default function MentionsLegales() {
           <Lien href="https://www.tourismebretagne.com/preparer-mon-sejour/agenda/">Tourisme Bretagne</Lien> et <Lien href="https://www.fest.fr">Fest.fr</Lien>.
         </li>
         <li>
+          Matchs du Stade Rennais : calendrier <Lien href="https://github.com/openfootball/football.json">openfootball</Lien> (domaine public) et annonces de billetterie repérées sur{" "}
+          <Lien href="https://www.stade-rennais-online.com">Stade Rennais Online</Lien>. Ce site n&apos;a pas de lien avec le club.
+        </li>
+        <li>
           <Lien href="https://musicbrainz.org">MusicBrainz</Lien> pour le genre musical des artistes (données CC0 et CC BY-NC-SA).
         </li>
         <li>
@@ -64,7 +68,7 @@ export default function MentionsLegales() {
           <b>Sur votre appareil :</b> favoris, position ou adresse, rayon et types cochés. Effacer les données du site dans le navigateur les supprime.
         </li>
         <li>
-          <b>Sur le serveur, seulement si vous activez les alertes :</b> l&apos;identifiant d&apos;abonnement fourni par votre navigateur, votre zone arrondie à environ 1 km, les types suivis et vos favoris. Ces
+          <b>Sur le serveur, seulement si vous activez les alertes :</b> l&apos;identifiant d&apos;abonnement fourni par votre navigateur, votre zone arrondie à environ 1 km, les types suivis, vos favoris et votre choix pour la billetterie du Stade Rennais. Ces
           données servent uniquement à envoyer les alertes et sont supprimées quand vous les désactivez.
         </li>
         <li>

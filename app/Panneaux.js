@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { chercherAdresse } from "@/lib/adresse";
+import { OPTIONNELLES } from "@/lib/filtre";
 import { COULEUR, RUBRIQUES, SOUS } from "./format";
 import { Ico } from "./Icones";
 
-export const TOUT = { r: RUBRIQUES.map((x) => x.code).filter((c) => c !== "autre"), s: SOUS.map((x) => x.code) };
+export const TOUT = { r: RUBRIQUES.map((x) => x.code).filter((c) => !OPTIONNELLES.includes(c)), s: SOUS.map((x) => x.code) };
 
 export function Panneau({ titre, onFermer, children }) {
   const ref = useRef(null);
@@ -63,10 +64,10 @@ export function Types({ filtre, setFiltre, compte }) {
   return (
     <>
       <div className="boutons">
-        <button onClick={() => setFiltre({ ...TOUT, r: r.has("autre") ? [...TOUT.r, "autre"] : TOUT.r })}>Tout cocher</button>
+        <button onClick={() => setFiltre({ ...TOUT, r: [...TOUT.r, ...OPTIONNELLES.filter((x) => r.has(x))] })}>Tout cocher</button>
         <button onClick={() => setFiltre({ r: [], s: [] })}>Tout décocher</button>
       </div>
-      {RUBRIQUES.filter((x) => x.code !== "autre").map((x) =>
+      {RUBRIQUES.filter((x) => !OPTIONNELLES.includes(x.code)).map((x) =>
         x.code === "musique" ? (
           <div key={x.code}>
             <div className="deplie">
@@ -94,6 +95,9 @@ export function Types({ filtre, setFiltre, compte }) {
         ),
       )}
       <hr />
+      <Case coche={r.has("srfc")} couleur={COULEUR.srfc} onChange={() => basculer("srfc")} n={compte.srfc || 0}>
+        Mêler les matchs du Stade Rennais aux autres sorties
+      </Case>
       <Case coche={r.has("autre")} couleur={COULEUR.autre} onChange={() => basculer("autre")} n={compte.autre || 0}>
         Afficher aussi les autres sorties (sport, marchés, nature…)
       </Case>

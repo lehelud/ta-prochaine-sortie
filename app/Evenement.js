@@ -6,6 +6,35 @@ import { Ico } from "./Icones";
 
 const km = (d) => (d < 1 ? "< 1 km" : `${Math.round(d)} km`);
 
+const ouvre = (b, k) => {
+  const quand = `${jourSemaine(b[k])} ${court(b[k])}${b[`${k}_heure`] ? ` à ${heureFr(b[`${k}_heure`])}` : ""}`;
+  return b[k] < jourParis() ? `ouverte depuis le ${quand}` : `ouvre le ${quand}`;
+};
+
+function Billetterie({ b }) {
+  return (
+    <p className="billetterie">
+      <span>Vente : {b.vente ? ouvre(b, "vente") : "date d'ouverture non repérée"}</span>
+      {b.abonnes ? <span>Abonnés : {ouvre(b, "abonnes")}</span> : null}
+      <span>
+        Places PMR :{" "}
+        {b.pmr ? (
+          ouvre(b, "pmr")
+        ) : (
+          <>
+            date non publiée, <a href="mailto:billetterie@staderennais.fr">écrire au club</a>
+          </>
+        )}
+      </span>
+      {b.source ? (
+        <a href={b.source} target="_blank" rel="noreferrer">
+          Annonce ↗
+        </a>
+      ) : null}
+    </p>
+  );
+}
+
 function Evenement({ e, favori, nouveau, duree, onFavori, onLieu }) {
   const p = principale(e);
   const prix = prixFr(e);
@@ -42,12 +71,15 @@ function Evenement({ e, favori, nouveau, duree, onFavori, onLieu }) {
             <span>
               {enCours ? "jusqu'au" : "certaines dates jusqu'au"} {court(e.date_fin, true)}
             </span>
+          ) : e.a_confirmer ? (
+            <span>date et heure à confirmer</span>
           ) : e.heure ? (
             <span>{(e.heures || [e.heure]).map(heureFr).join(" · ")}</span>
           ) : null}
           {prix ? <span className={prix === "Gratuit" ? "gratuit" : ""}>{prix}</span> : null}
           {nouveau ? <span className="nouveau">Nouveau</span> : null}
         </p>
+        {e.billetterie && e.date_debut >= jourParis() ? <Billetterie b={e.billetterie} /> : null}
         <p className="tags">
           {e.rubriques
             .filter((r) => !(r === "festival" && e.festival))

@@ -46,6 +46,8 @@ class Event:
     prix: dict | None = None
     statut: str = "inconnu"
     permanent: bool = False
+    a_confirmer: bool = False
+    billetterie: dict | None = None
 
 
 class Interdit(Exception):
@@ -116,6 +118,9 @@ class Site:
         self.pages = 0
 
     def page(self, url: str) -> HTMLParser:
+        return HTMLParser(self.texte(url))
+
+    def texte(self, url: str) -> str:
         url = urljoin(self.base, url)
         if not self.robots.autorise(url):
             raise Interdit(url)
@@ -130,7 +135,7 @@ class Site:
                     raise Interdit(f"{url} : le site refuse le robot (HTTP {r.status_code})")
                 r.raise_for_status()
                 self.pages += 1
-                return HTMLParser(r.text)
+                return r.text
             except httpx.HTTPStatusError as exc:
                 if essai == 2 or exc.response.status_code < 429:
                     raise

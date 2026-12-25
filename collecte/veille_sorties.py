@@ -24,10 +24,18 @@ import httpx
 
 import genres
 from commun import USER_AGENT, Event, Interdit, aujourdhui, log
-from sources import festfr, infoconcert, openagenda, spectable, tourisme_bretagne, tourisme_rennes
+from sources import (
+    festfr,
+    infoconcert,
+    openagenda,
+    spectable,
+    stade_rennais,
+    tourisme_bretagne,
+    tourisme_rennes,
+)
 from sources.salles_rennes import SALLES
 
-MODULES: list[Any] = [infoconcert, *SALLES, tourisme_rennes, tourisme_bretagne, spectable, festfr, openagenda]
+MODULES: list[Any] = [infoconcert, *SALLES, tourisme_rennes, tourisme_bretagne, spectable, festfr, openagenda, stade_rennais]
 SOURCES = {m.NOM: m for m in MODULES}
 # Ces deux sites répondent « 403 » au robot : on respecte ce refus. À réactiver si un accès est accordé.
 REFUSENT = {"Infoconcert", "Spectable"}
@@ -62,8 +70,8 @@ def jeton() -> str:
     return r.json()["value"]
 
 
-def envoyer(url: str, releves: list[dict], trouves: dict[str, str], bilan: list[dict]) -> None:
-    corps = gzip.compress(json.dumps({"releves": releves, "genres": trouves, "etats": bilan}, ensure_ascii=False).encode())
+def envoyer(url: str, releves: list[dict], trouves: dict[str, str], bilan: list[dict], annonces: list[dict]) -> None:
+    corps = gzip.compress(json.dumps({"releves": releves, "genres": trouves, "etats": bilan, "annonces": annonces}, ensure_ascii=False).encode())
     r = httpx.post(url, content=corps, headers={"Authorization": f"Bearer {jeton()}", "Content-Type": "application/octet-stream", "User-Agent": USER_AGENT}, timeout=300)
     if r.status_code != 200:
         raise RuntimeError(f"HTTP {r.status_code} : {r.text[:300]}")
@@ -111,9 +119,10 @@ def main() -> int:
             log.warning("Genres : %s", exc)
         # l'état de chaque site part même si rien n'a été lu : la page Paramètres le montre
         bilan = [{"source": nom, "erreur": err} for nom, _, infos, err in resultats if not infos.get("ignoree")]
+        annonces = [a for _, _, infos, _ in resultats for a in infos.get("annonces", [])]
         if url:
             try:
-                envoyer(url, releves, trouves, bilan)
+                envoyer(url, releves, trouves, bilan, annonces)
             except Exception as exc:
                 erreurs.append(f"envoi : {exc}")
     for e in erreurs:

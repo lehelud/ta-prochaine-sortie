@@ -10,7 +10,7 @@ export const DEPS = [
   ["56", "Morbihan"],
   ["44", "Loire-Atlantique"],
 ];
-export const REGLAGES = { deps: DEPS.map((d) => d[0]), delai: 0, masquer: false, duree: 2, ouverture: "liste" };
+export const REGLAGES = { deps: DEPS.map((d) => d[0]), delai: 0, masquer: false, duree: 2, ouverture: "liste", srfc: false };
 
 const quand = (iso) => {
   if (!iso) return "jamais";

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { correspond } from "@/lib/filtre";
+import { correspond, OPTIONNELLES } from "@/lib/filtre";
 import { etatSource, SOURCES } from "@/lib/sources";
 import { distanceKm, jourParis, joursEntre, sansAccents } from "@/lib/texte";
 import Entete from "./Entete";
@@ -85,6 +85,10 @@ export default function Page() {
       } catch {}
     }
     if (p.has("nouveaux")) setChips(["nouveaux"]);
+    if (p.has("srfc")) {
+      setChips(["srfc"]);
+      setOnglet("liste");
+    }
     let t;
     const charger = async () => {
       try {
@@ -108,7 +112,7 @@ export default function Page() {
   }, []);
 
   const zone = pos && rayon !== "all" ? { lat: pos.lat, lon: pos.lon, rayon } : null;
-  const push = usePush({ zone, filtre, favs, deps: reglages.deps });
+  const push = usePush({ zone, filtre, favs, deps: reglages.deps, srfc: reglages.srfc });
 
   // Préparation : texte de recherche et distance, une seule fois par chargement ou changement de position
   const tous = useMemo(() => {
@@ -119,7 +123,7 @@ export default function Page() {
         ...e,
         dist: pos && e.lat != null ? distanceKm(pos, e) : null,
         cherche: sansAccents([e.titre, e.lieu, e.ville, e.festival].join(" ")),
-        nouveau: !e.initial && Date.parse(e.firstSeen) > seuil,
+        nouveau: !e.initial && !e.rubriques.includes("srfc") && Date.parse(e.firstSeen) > seuil,
       }));
   }, [data, pos, auj]);
 
@@ -136,10 +140,11 @@ export default function Page() {
   const filtres = useMemo(() => {
     const mots = sansAccents(recherche).split(" ").filter(Boolean);
     const [a, b] = weekend(auj);
-    const debut = jourParis(reglages.delai);
+    const srfc = chips.includes("srfc");
+    const debut = srfc ? auj : jourParis(reglages.delai);
     return tous.filter((e) => {
       if (lieu) return e.lieu === lieu.lieu && e.ville === lieu.ville;
-      if (!correspond(e, filtre)) return false;
+      if (srfc ? !e.rubriques.includes("srfc") : !correspond(e, filtre)) return false;
       if (e.dep && !reglages.deps.includes(e.dep)) return false;
       if (reglages.masquer && (e.statut === "complet" || e.statut === "annule")) return false;
       if (debut > auj && (e.date_fin || e.date_debut) < debut) return false;
@@ -210,7 +215,7 @@ export default function Page() {
     if (garder) setRecents((r) => [p, ...r.filter((x) => x.label !== p.label)].slice(0, 5));
     setPanneau(null);
   };
-  const defautTypes = filtre.r.length === TOUT.r.length && !filtre.r.includes("autre") && filtre.s.length === TOUT.s.length;
+  const defautTypes = filtre.r.length === TOUT.r.length && !filtre.r.some((x) => OPTIONNELLES.includes(x)) && filtre.s.length === TOUT.s.length;
   const nTypes = filtre.r.length;
   const aller = (o) => {
     setOnglet(o);
@@ -258,6 +263,7 @@ export default function Page() {
               </select>
               {[
                 ["weekend", "Ce week-end"],
+                ["srfc", "Stade Rennais"],
                 ["gratuit", "Gratuit"],
                 ["jeune", "Jeune public"],
                 ["nouveaux", "Nouveaux"],
@@ -280,7 +286,7 @@ export default function Page() {
               {filtres.length} sorties · légende
             </summary>
             <ul>
-              {RUBRIQUES.filter((r) => r.code !== "autre" || filtre.r.includes("autre")).map((r) => (
+              {RUBRIQUES.filter((r) => (chips.includes("srfc") ? r.code === "srfc" : !OPTIONNELLES.includes(r.code) || filtre.r.includes(r.code))).map((r) => (
                 <li key={r.code}>
                   <i style={{ background: r.couleur }} />
                   {r.label}
@@ -449,6 +455,13 @@ export default function Page() {
             <dt>Favoris</dt>
             <dd>{favs.length}</dd>
           </dl>
+          <label className="reglage">
+            <span>
+              Billetterie du Stade Rennais
+              <small>Date d&apos;ouverture annoncée, veille et jour de l&apos;ouverture, places PMR comprises quand leur date est publiée</small>
+            </span>
+            <input type="checkbox" checked={!!reglages.srfc} onChange={(e) => setReglages((r) => ({ ...r, srfc: e.target.checked }))} />
+          </label>
           {push.possible === false ? (
             <p className="note">Les notifications ne sont pas disponibles ici. Sur iPhone, ajoutez d&apos;abord l&apos;appli à l&apos;écran d&apos;accueil (Partager, puis « Sur l&apos;écran d&apos;accueil »), et ouvrez-la depuis son icône.</p>
           ) : push.actif ? (

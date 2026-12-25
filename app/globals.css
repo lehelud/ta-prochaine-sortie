@@ -71,6 +71,8 @@ select option { color: var(--text); background: var(--bg2); }
 .lien { text-align: left; color: var(--text); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .infos { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13.5px; font-weight: 600; padding-top: 4px; }
 .infos:empty { display: none; }
+.billetterie { display: grid; gap: 2px; font-size: 13px; padding-top: 5px; color: var(--muted); }
+.billetterie a { color: var(--accent); width: fit-content; }
 .gratuit, .nouveau { color: var(--accent); }
 .st-complet, .st-annule { color: var(--rouge); }
 .st-reporte { color: #ffb84d; }

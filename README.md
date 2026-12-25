@@ -14,6 +14,8 @@ Vercel, 1 fois par jour                    GitHub Actions, toutes les 6 h
 - `data/taxonomie.json` : rubriques, couleurs, correspondance des libellés, mots-clés. Le classement est refait en entier à chaque relevé.
 - `collecte/veille_sorties.py`, dictionnaire `SOURCES` : retirer une source.
 
+- `data/stade_rennais.json` : corriger la date d'un match, saisir une date de vente ou d'ouverture des places PMR.
+
 ## Développer
 ```bash
 npm install && npm run dev && npm test          # l'appli écrit dans .data/ en local

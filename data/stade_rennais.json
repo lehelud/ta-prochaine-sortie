@@ -1,0 +1,7 @@
+{
+  "_aide": "Dates saisies à la main : elles priment sur tout le reste. Clé = adversaire. date et vente = AAAA-MM-JJ, heure = HH:MM, vente = ouverture au grand public, pmr = ouverture des places PMR. Tout est facultatif.",
+  "2026-27": {
+    "Lens": { "date": "2027-01-16", "heure": "20:45" },
+    "Lorient": { "date": "2027-01-31", "heure": "15:00" }
+  }
+}

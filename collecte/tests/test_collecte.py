@@ -1,11 +1,20 @@
 from datetime import date
 
+import httpx
 import pytest
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 import genres
 from commun import Robots, joli, lire_dates, lire_heure, lire_prix, lire_statut
-from sources import festfr, infoconcert, salles_rennes, spectable, tourisme_bretagne, tourisme_rennes
+from sources import (
+    festfr,
+    infoconcert,
+    salles_rennes,
+    spectable,
+    stade_rennais,
+    tourisme_bretagne,
+    tourisme_rennes,
+)
 
 AUJ = date(2026, 12, 21)
 
@@ -192,3 +201,61 @@ def test_emc2():
     assert (a.titre, a.date_debut, a.heure, a.lieu, a.ville, a.categorie_source, a.statut) == ("Louis Cattelat", "2027-02-13", "20:00", "L'EMC2", "Saint-Grégoire", "Humour", "inconnu")
     assert (b.statut, b.categorie_source, c.statut, d.categorie_source) == ("complet", "Humour", "complet", "Spectacle | Jeune public")
     assert (e.date_debut, e.statut) == ("2027-05-29", "reporte")
+
+
+@pytest.mark.parametrize(
+    ("texte", "publie", "match", "attendu"),
+    [
+        ("Les places pour le match, dimanche 6 septembre à 17h15, seront mises en vente ce vendredi à partir de 14h.", date(2026, 8, 28), "2026-09-06", {"vente": "2026-08-28", "vente_heure": "14:00"}),
+        ("La billetterie grand public ouvrira ses portes mercredi 29 septembre à 10h, les places des abonnés ayant été vendues.", date(2027, 9, 27), "2027-10-03", {"vente": "2027-09-29", "vente_heure": "10:00"}),
+        ("La billetterie ouvrira lundi à 14h00 pour les abonnés. Ouverture des ventes à tous le 24 janvier à 14h.", date(2027, 1, 6), "2027-02-22", {"abonnes": "2027-01-11", "abonnes_heure": "14:00", "vente": "2027-01-24", "vente_heure": "14:00"}),
+        ("Pour les PMR, la vente ouvre le 12 janvier à 10h.", date(2027, 1, 6), "2027-02-06", {"pmr": "2027-01-12", "pmr_heure": "10:00"}),
+        ("Tarif réduit (étudiants, personne en situation de handicap) : 39 euros. Le match aura lieu le 6 février.", date(2027, 1, 6), "2027-02-06", {}),
+        ("La billetterie est ouverte pour le match du 6 février.", date(2027, 1, 6), "2027-02-06", {}),
+    ],
+)
+def test_srfc_dates(texte, publie, match, attendu):
+    assert stade_rennais.dates_vente(texte, publie, match) == attendu
+
+
+def test_srfc_titres_et_flux():
+    a = stade_rennais.adversaire
+    assert a("Stade rennais - Lens : la billetterie ouvre lundi") == "Lens"
+    assert a("Stade rennais - PSG : les tarifs") == "PSG"
+    assert a("Angers - Stade rennais : la billetterie visiteurs ouvre ce vendredi à 14h") is None
+    flux = """<?xml version="1.0" encoding="utf-8"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item><title>Stade rennais - Lens : la billetterie</title><link>https://www.stade-rennais-online.com/x.html</link><dc:date>2027-01-04T09:05:44Z</dc:date><description>&lt;p&gt;Ouverture &lt;b&gt;lundi&lt;/b&gt;&lt;/p&gt;</description></item>
+    <item><title>T</title><link>https://f.fr/</link><pubDate>Mon, 21 Sep 2026 15:16:26 +0200</pubDate></item></channel></rss>"""
+    x, y = stade_rennais.lire_flux(flux)
+    assert (x.jour, x.texte, y.jour) == (date(2027, 1, 4), "Ouverture lundi", date(2026, 9, 21))
+    assert stade_rennais.FORUM_OUVERT.search("la billetterie pour les packs europa league est ouverte")
+    assert not stade_rennais.FORUM_OUVERT.search("quelqu'un sait quand la billetterie ouvrira ?")
+
+
+def test_srfc_collecte(monkeypatch):
+    monkeypatch.setattr(stade_rennais, "aujourdhui", lambda: date(2027, 1, 5))
+    monkeypatch.setattr(stade_rennais, "position", lambda _: (48.1, -1.71))
+    cal = {"matches": [{"date": "2027-02-06", "team1": "Stade Rennais FC 1901", "team2": "Olympique Lyonnais"}, {"date": "2027-01-30", "team1": "Stade Rennais FC 1901", "team2": "FC Lorient"}, {"date": "2027-01-02", "team1": "ES Troyes AC", "team2": "Stade Rennais FC 1901"}]}
+    monkeypatch.setattr(stade_rennais.httpx, "get", lambda *_, **__: httpx.Response(200, json=cal, request=httpx.Request("GET", "https://x.fr")))
+    art = "<item><title>{}</title><link>https://www.stade-rennais-online.com/{}.html</link><date>2027-01-04T09:00:00Z</date><description>x</description></item>"
+
+    class FauxSite:
+        def __init__(self, base):
+            self.base = base
+
+        def texte(self, _):
+            if "forum" in self.base:
+                raise RuntimeError("en panne")
+            return "<rss>" + art.format("Stade rennais - Lyon : la billetterie", "lyon") + art.format("Brest - Stade rennais : billetterie visiteurs", "brest") + art.format("Un joueur prolonge", "j") + "</rss>"
+
+        def page(self, _):
+            return HTMLParser("<body><p>Le 7 janvier, vente au stade ouverte.</p><h1>Stade rennais - Lyon</h1><p>La vente au grand public ouvre jeudi 14 janvier à 14h.</p><h2>Sur le forum</h2><p>vente ouverte le 9 janvier</p></body>")
+
+    monkeypatch.setattr(stade_rennais, "Site", FauxSite)
+    etat: dict = {}
+    evs, infos = stade_rennais.collecter(etat)
+    lyon, lorient = evs
+    assert (lyon.billetterie["vente"], lyon.billetterie["vente_heure"], lyon.a_confirmer) == ("2027-01-14", "14:00", True)
+    assert (lorient.date_debut, lorient.heure, lorient.a_confirmer, lorient.billetterie) == ("2027-01-31", "15:00", False, {})
+    assert [a["titre"] for a in infos["annonces"]] == ["Brest - Stade rennais : billetterie visiteurs"]
+    evs, infos = stade_rennais.collecter(etat)  # au passage suivant : date gardée, rien de réannoncé
+    assert evs[0].billetterie["vente"] == "2027-01-14" and not infos["annonces"]
