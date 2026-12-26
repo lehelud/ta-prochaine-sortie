@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import time
 from datetime import datetime
+from html import unescape
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -15,11 +16,17 @@ import httpx
 from commun import USER_AGENT, Event, canon, joli, log, position, propre
 
 NOM = "Cinémas indépendants"
-API = "https://datacinesindes.fr/data-fair/api/v1/datasets/programmation-cinemas/lines"
+BASE = "https://datacinesindes.fr/data-fair/api/v1/datasets/"
+API = f"{BASE}programmation-cinemas/lines"
 FICHE = "https://www.data.gouv.fr/datasets/programmation-des-cinemas-independants/"
 DEPS = {"22", "29", "35", "44", "56"}
 PARIS = ZoneInfo("Europe/Paris")
 TAILLE = 1000
+PARAMS = {
+    "size": TAILLE,
+    "select": "filmtitle,showstart,showurl,cineid,cinenom,cineadresse,cinecp,cineville,_geopoint",
+    "qs": "cinecp:(" + " OR ".join(f"{d}*" for d in sorted(DEPS)) + ")",
+}
 MAX_PAGES = 100
 INDISPENSABLES = ("filmtitle", "showstart", "cinenom", "cinecp")
 
@@ -47,7 +54,7 @@ def convertir(ligne: dict) -> Event | None:
     """Une ligne = une séance ; None si elle est hors zone, passée ou incomplète."""
     x = aplatir(ligne)
     cp = str(x.get("cinecp") or "").strip()
-    titre, cinema = joli(str(x.get("filmtitle") or "")), propre(str(x.get("cinenom") or ""))
+    titre, cinema = joli(unescape(str(x.get("filmtitle") or ""))), propre(unescape(str(x.get("cinenom") or "")))
     # un code postal lu comme un nombre perdrait son zéro (01000 -> 1000) : 5 chiffres exigés
     if len(cp) != 5 or cp[:2] not in DEPS or not titre or not cinema:
         return None
@@ -97,7 +104,7 @@ def collecter(etat: dict, transport: httpx.BaseTransport | None = None) -> tuple
     adresses: dict[str, str] = {}
     lues = 0
     with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=60, transport=transport) as http:
-        url: str | None = f"{API}?size={TAILLE}"
+        url: str | None = str(httpx.URL(API, params=PARAMS))
         for _ in range(MAX_PAGES):
             r = http.get(url)
             r.raise_for_status()
@@ -117,12 +124,12 @@ def collecter(etat: dict, transport: httpx.BaseTransport | None = None) -> tuple
             url = d.get("next")
             if not url or not lignes:
                 break
-            if not url.startswith(API):
+            if not url.startswith(BASE):  # l'API y remplace le nom du jeu par son identifiant
                 raise RuntimeError("page suivante hors de l'API")
             time.sleep(0.5)
         else:
             log.warning("%s : arrêt après %d pages, la suite n'est pas lue", NOM, MAX_PAGES)
     resultat = list(evs.values())
     situer(resultat, adresses, etat.setdefault("adresses", {}))
-    log.info("%s : %d séances lues en France, %d gardées, %d cinémas : %s", NOM, lues, len(evs), len({e.lieu for e in resultat}), ", ".join(sorted({f"{e.lieu} ({e.ville})" for e in resultat})))
+    log.info("%s : %d séances lues, %d gardées, %d cinémas : %s", NOM, lues, len(evs), len({e.lieu for e in resultat}), ", ".join(sorted({f"{e.lieu} ({e.ville})" for e in resultat})))
     return resultat, {}
