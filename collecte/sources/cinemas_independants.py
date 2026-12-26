@@ -15,7 +15,7 @@ import httpx
 from commun import USER_AGENT, Event, canon, joli, log, position, propre
 
 NOM = "Cinémas indépendants"
-API = "https://data-cines-indes.koumoul.com/data-fair/api/v1/datasets/programmation-cinemas/lines"
+API = "https://datacinesindes.fr/data-fair/api/v1/datasets/programmation-cinemas/lines"
 FICHE = "https://www.data.gouv.fr/datasets/programmation-des-cinemas-independants/"
 DEPS = {"22", "29", "35", "44", "56"}
 PARIS = ZoneInfo("Europe/Paris")
