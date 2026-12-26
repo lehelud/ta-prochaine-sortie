@@ -98,6 +98,9 @@ export function Types({ filtre, setFiltre, compte }) {
       <Case coche={r.has("srfc")} couleur={COULEUR.srfc} onChange={() => basculer("srfc")} n={compte.srfc || 0}>
         Mêler les matchs du Stade Rennais aux autres sorties
       </Case>
+      <Case coche={r.has("seance")} couleur={COULEUR.seance} onChange={() => basculer("seance")} n={compte.seance || 0}>
+        Mêler les séances de cinéma aux autres sorties
+      </Case>
       <Case coche={r.has("autre")} couleur={COULEUR.autre} onChange={() => basculer("autre")} n={compte.autre || 0}>
         Afficher aussi les autres sorties (sport, marchés, nature…)
       </Case>

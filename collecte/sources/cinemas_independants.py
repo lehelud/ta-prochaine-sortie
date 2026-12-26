@@ -9,6 +9,7 @@ from __future__ import annotations
 import time
 from datetime import datetime
 from html import unescape
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -18,7 +19,6 @@ from commun import USER_AGENT, Event, canon, joli, log, position, propre
 NOM = "Cinémas indépendants"
 BASE = "https://datacinesindes.fr/data-fair/api/v1/datasets/"
 API = f"{BASE}programmation-cinemas/lines"
-FICHE = "https://www.data.gouv.fr/datasets/programmation-des-cinemas-independants/"
 DEPS = {"22", "29", "35", "44", "56"}
 PARIS = ZoneInfo("Europe/Paris")
 TAILLE = 1000
@@ -69,7 +69,8 @@ def convertir(ligne: dict) -> Event | None:
     return Event(
         # pas l'identifiant de séance : s'il changeait d'un jour à l'autre, les favoris seraient perdus
         key=f"{NOM}|{x.get('cineid') or canon(cinema)}|{canon(titre)}|{d:%Y-%m-%dT%H:%M}",
-        url=url if url.startswith(("http://", "https://")) else FICHE,
+        # sans lien de réservation, une recherche mène au site du cinéma
+        url=url if url.startswith(("http://", "https://")) else "https://www.google.com/search?" + urlencode({"q": f"{cinema} {x.get('cineville') or ''} {titre} séances"}),
         titre=titre,
         date_debut=d.date().isoformat(),
         heure=f"{d:%H:%M}",

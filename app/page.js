@@ -123,7 +123,7 @@ export default function Page() {
         ...e,
         dist: pos && e.lat != null ? distanceKm(pos, e) : null,
         cherche: sansAccents([e.titre, e.lieu, e.ville, e.festival].join(" ")),
-        nouveau: !e.initial && !e.rubriques.includes("srfc") && Date.parse(e.firstSeen) > seuil,
+        nouveau: !e.initial && !e.rubriques.some((x) => x === "srfc" || x === "seance") && Date.parse(e.firstSeen) > seuil,
       }));
   }, [data, pos, auj]);
 
@@ -137,14 +137,15 @@ export default function Page() {
   }, []);
 
   // Filtres communs à la liste et à la carte (tout sauf le rayon)
+  const seules = useMemo(() => Object.entries({ cine: "seance", srfc: "srfc" }).filter(([c]) => chips.includes(c)).map(([, r]) => r), [chips]);
   const filtres = useMemo(() => {
     const mots = sansAccents(recherche).split(" ").filter(Boolean);
     const [a, b] = weekend(auj);
-    const srfc = chips.includes("srfc");
-    const debut = srfc ? auj : jourParis(reglages.delai);
+    // « Séances ciné » et « Stade Rennais » n'affichent que leur rubrique, sans le délai « planifier » : les cinémas publient une à deux semaines à l'avance
+    const debut = seules.length ? auj : jourParis(reglages.delai);
     return tous.filter((e) => {
       if (lieu) return e.lieu === lieu.lieu && e.ville === lieu.ville;
-      if (srfc ? !e.rubriques.includes("srfc") : !correspond(e, filtre)) return false;
+      if (seules.length ? !e.rubriques.some((x) => seules.includes(x)) : !correspond(e, filtre)) return false;
       if (e.dep && !reglages.deps.includes(e.dep)) return false;
       if (reglages.masquer && (e.statut === "complet" || e.statut === "annule")) return false;
       if (debut > auj && (e.date_fin || e.date_debut) < debut) return false;
@@ -159,7 +160,7 @@ export default function Page() {
       }
       return true;
     });
-  }, [tous, filtre, recherche, mois, chips, lieu, auj, reglages]);
+  }, [tous, filtre, recherche, mois, chips, seules, lieu, auj, reglages]);
 
   const liste = useMemo(() => {
     if (onglet === "favoris") return tous.filter(estFav);
@@ -262,6 +263,7 @@ export default function Page() {
                 ))}
               </select>
               {[
+                ["cine", "Séances ciné"],
                 ["weekend", "Ce week-end"],
                 ["srfc", "Stade Rennais"],
                 ["gratuit", "Gratuit"],
@@ -286,7 +288,7 @@ export default function Page() {
               {filtres.length} sorties · légende
             </summary>
             <ul>
-              {RUBRIQUES.filter((r) => (chips.includes("srfc") ? r.code === "srfc" : !OPTIONNELLES.includes(r.code) || filtre.r.includes(r.code))).map((r) => (
+              {RUBRIQUES.filter((r) => (seules.length ? seules.includes(r.code) : !OPTIONNELLES.includes(r.code) || filtre.r.includes(r.code))).map((r) => (
                 <li key={r.code}>
                   <i style={{ background: r.couleur }} />
                   {r.label}

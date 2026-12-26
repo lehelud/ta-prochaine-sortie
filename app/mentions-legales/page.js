@@ -36,6 +36,10 @@ export default function MentionsLegales() {
           <Lien href="https://www.data.gouv.fr/datasets/5b598be088ee387c0c353714/">DATAtourisme</Lien> (ADN Tourisme et offices de tourisme), sous Licence Ouverte 2.0, export mis à jour chaque jour.
         </li>
         <li>
+          <Lien href="https://www.data.gouv.fr/datasets/programmation-des-cinemas-independants/">Programmation des cinémas indépendants</Lien> (Syndicat des Cinémas d&apos;Art, de Répertoire et d&apos;Essai), sous
+          Licence Ouverte 2.0, mise à jour chaque jour.
+        </li>
+        <li>
           Agendas publics des salles : <Lien href="https://leliberte.fr/spectacles/">Le Liberté et L&apos;Étage</Lien>, <Lien href="https://antipode-rennes.fr/agenda">Antipode</Lien>,{" "}
           <Lien href="https://www.t-n-b.fr/programmation">Théâtre national de Bretagne</Lien>, <Lien href="https://www.opera-rennes.fr/fr/programmation">Opéra de Rennes</Lien>,{" "}
           <Lien href="https://legrandlogis-bruz.fr/programmation/">Le Grand Logis à Bruz</Lien>, <Lien href="https://www.lemc2.com/agenda/">L&apos;EMC2 à Saint-Grégoire</Lien> et{" "}

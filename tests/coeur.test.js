@@ -197,3 +197,20 @@ test("Stade Rennais : rubrique à part et alertes de billetterie", () => {
   assert.deepEqual(cles, messagesBilletterie([f], [], { srfc: true }, "2027-01-06", 10).map((x) => x.cle)); // jamais renvoyée deux fois
   assert.deepEqual(nettoyerAnnonces([{ titre: "A", url: "https://pirate.fr/", jour: "2027-01-05" }, { titre: "B", url: "https://www.stade-rennais-online.com/b.html", jour: "2027-01-05" }]).map((a) => a.titre), ["B"]);
 });
+
+test("séances de cinéma : rubrique à part, masquée par défaut, sans alerte", () => {
+  const c = (titre, heure, x = {}) => ev("Cinémas indépendants", titre, { heure, categorie_source: "Séance de cinéma", lieu: "Ciné A", n: x.lieu, ...x });
+  const g = regrouper([
+    c("Le Concert", "18:00"),
+    c("Le Concert", "20:30"),
+    c("Le Concert", "20:30", { lieu: "Ciné B" }),
+    c("Dune", "20:30"),
+    c("Dune, première partie", "20:30"),
+    ev("TNB", "Le Concert", { categorie_source: "Théâtre", lieu: null }),
+  ]);
+  const s = g.filter((x) => x.rubriques.includes("seance"));
+  assert.deepEqual(s.map((x) => [x.titre, x.lieu, x.heures || x.heure]).sort(), [["Dune, première partie", "Ciné A", "20:30"], ["Dune", "Ciné A", "20:30"], ["Le Concert", "Ciné A", ["18:00", "20:30"]], ["Le Concert", "Ciné B", "20:30"]]);
+  assert.equal(g.length, 5);
+  assert.ok(s.every((x) => !correspond(x, null) && !correspond(x, { r: ["cinema", "musique"], s: ["rock"] }) && correspond(x, { r: ["seance"], s: [] })));
+  assert.equal(messageNouveaux(s, { filtre: { r: ["seance"], s: [] } }).length, 0);
+});
